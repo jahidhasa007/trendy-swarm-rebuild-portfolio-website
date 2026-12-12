@@ -43,16 +43,28 @@ export function GlassPortrait({ children }: { children: ReactNode }) {
   const backRef = useRef<HTMLButtonElement>(null)
   const engineRef = useRef<GlassPortraitEngine | null>(null)
   const [ready, setReady] = useState(false)
+  // Until we know whether the glass can run, the flat frame stays hidden: showing it first and then
+  // swapping to the glass looked like an old version of the card flashing on every load. It shows
+  // only when the glass can't run (no photo, reduced motion, no WebGL), fails, or is too slow.
+  const [flat, setFlat] = useState(false)
   const [phase, setPhase] = useState<Phase>('idle')
 
   useEffect(() => {
     const src = site.portrait.src
-    if (!src) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const probe = document.createElement('canvas')
-    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) return
+    if (
+      !src ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !(probe.getContext('webgl2') || probe.getContext('webgl'))
+    ) {
+      setFlat(true)
+      return
+    }
 
     let cancelled = false
+    // On a slow connection, show the flat frame rather than an empty card; the glass still takes
+    // over once it is ready.
+    const slow = window.setTimeout(() => setFlat(true), 4000)
     ;(async () => {
       const [{ createGlassPortrait }, image] = await Promise.all([
         import('./glass-portrait-engine'),
@@ -79,10 +91,15 @@ export function GlassPortrait({ children }: { children: ReactNode }) {
         },
         fonts: { sans: getComputedStyle(document.body).fontFamily, mono: getComputedStyle(monoEl).fontFamily },
         onPhase: setPhase,
-        onReady: () => setReady(true),
+        onReady: () => {
+          window.clearTimeout(slow)
+          setReady(true)
+        },
       })
     })().catch(() => {
-      // Any failure leaves the original frame in place.
+      // Any failure shows the original frame.
+      window.clearTimeout(slow)
+      if (!cancelled) setFlat(true)
     })
 
     // The theme attribute lands in the same tick as the event; read colours a frame later.
@@ -90,6 +107,7 @@ export function GlassPortrait({ children }: { children: ReactNode }) {
     window.addEventListener('portfolio:theme', onTheme)
     return () => {
       cancelled = true
+      window.clearTimeout(slow)
       window.removeEventListener('portfolio:theme', onTheme)
       engineRef.current?.destroy()
       engineRef.current = null
@@ -116,7 +134,7 @@ export function GlassPortrait({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative">
-      <div ref={slotRef} className={cn('transition-opacity duration-700', ready && 'opacity-0')}>
+      <div ref={slotRef} className={cn('transition-opacity duration-700', (ready || !flat) && 'opacity-0')}>
         {children}
       </div>
 
