@@ -15,11 +15,13 @@ import {
   type PendingImage,
 } from '@/components/admin/fields'
 import { InboxPanel, useInbox } from '@/components/admin/inbox'
+import { MyApisPanel, MySkillsPanel } from '@/components/admin/library-editor'
 import { LAB_PHASES, SERVICE_ICONS, contentSchema, type Project, type SiteContent } from '@/lib/content-schema'
+import { type Library, librarySchema } from '@/lib/library-schema'
 import { cn } from '@/lib/utils'
 
 type Mode = 'github' | 'local' | 'none'
-type Tab = 'intro' | 'projects' | 'links' | 'services' | 'inbox'
+type Tab = 'intro' | 'projects' | 'links' | 'services' | 'apis' | 'skills' | 'inbox'
 type Issue = { path: string; message: string }
 type Status =
   | { kind: 'idle' }
@@ -34,6 +36,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'projects', label: 'Projects' },
   { id: 'links', label: 'Links & contacts' },
   { id: 'services', label: 'Services & lab' },
+  { id: 'apis', label: 'My APIs' },
+  { id: 'skills', label: 'My skills' },
   { id: 'inbox', label: 'Inbox' },
 ]
 
@@ -47,6 +51,8 @@ const ICON_LABELS: Record<(typeof SERVICE_ICONS)[number], string> = {
 
 /** Which tab a validation error belongs to, from its path. */
 function tabFor(path: string): Tab {
+  if (path.startsWith('library.apis')) return 'apis'
+  if (path.startsWith('library.skills')) return 'skills'
   if (path.startsWith('projects')) return 'projects'
   if (/^site\.(links|email|socials|credit)/.test(path)) return 'links'
   if (/^(site\.(services|tech)|lab|moreWork)/.test(path)) return 'services'
@@ -55,6 +61,7 @@ function tabFor(path: string): Tab {
 
 function readable(path: string) {
   return path
+    .replace(/^library\./, '')
     .split('.')
     .map((p) => (/^\d+$/.test(p) ? `#${Number(p) + 1}` : p.replace(/([A-Z])/g, ' $1').toLowerCase()))
     .join(' › ')
@@ -74,18 +81,37 @@ function newProject(n: number): Project {
   }
 }
 
-export function AdminEditor({ initial, version, mode }: { initial: SiteContent; version: string | null; mode: Mode }) {
+export function AdminEditor({
+  initial,
+  version,
+  mode,
+  library,
+  libraryVersion,
+}: {
+  initial: SiteContent
+  version: string | null
+  mode: Mode
+  library: Library
+  libraryVersion: string | null
+}) {
   const [c, setC] = useState(initial)
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(initial))
   const [base, setBase] = useState(version)
+  // My APIs and skills: their own file (content/library.json), saved with the same button.
+  const [lib, setLib] = useState(library)
+  const [libSavedJson, setLibSavedJson] = useState(() => JSON.stringify(library))
+  const [libBase, setLibBase] = useState(libraryVersion)
   const [tab, setTab] = useState<Tab>('intro')
   const [pending, setPending] = useState<Record<string, PendingImage>>({})
   const [previews, setPreviews] = useState<Record<string, string>>({})
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const inbox = useInbox()
 
-  const dirty = useMemo(() => JSON.stringify(c) !== savedJson, [c, savedJson])
-  const canSave = mode !== 'none' && base !== null
+  const siteDirty = useMemo(() => JSON.stringify(c) !== savedJson, [c, savedJson])
+  const libDirty = useMemo(() => JSON.stringify(lib) !== libSavedJson, [lib, libSavedJson])
+  const dirty = siteDirty || libDirty
+  const canSave = mode !== 'none' && base !== null && libBase !== null
+  const savedSlugs = useMemo(() => new Set((JSON.parse(libSavedJson) as Library).skills.map((s) => s.slug)), [libSavedJson])
 
   useEffect(() => {
     if (!dirty) return
@@ -110,29 +136,48 @@ export function AdminEditor({ initial, version, mode }: { initial: SiteContent; 
 
   const save = async () => {
     const check = contentSchema.safeParse(c)
-    if (!check.success) {
-      const issues = check.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }))
+    const libCheck = librarySchema.safeParse(lib)
+    const issues = [
+      ...(check.success ? [] : check.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }))),
+      ...(libCheck.success ? [] : libCheck.error.issues.map((i) => ({ path: ['library', ...i.path].join('.'), message: i.message }))),
+    ]
+    if (!check.success || !libCheck.success) {
       setStatus({ kind: 'invalid', issues })
       setTab(tabFor(issues[0].path))
       return
     }
+    // Only the files that changed are sent, so a library edit can't clash with a content edit elsewhere.
+    const sendSite = siteDirty || Object.keys(pending).length > 0
     const json = JSON.stringify(check.data)
-    const uploads = Object.values(pending)
-      .filter((p) => json.includes(`/images/uploads/${p.name}`))
-      .map(({ name, data }) => ({ name, data }))
+    const uploads = sendSite
+      ? Object.values(pending)
+          .filter((p) => json.includes(`/images/uploads/${p.name}`))
+          .map(({ name, data }) => ({ name, data }))
+      : []
     setStatus({ kind: 'saving' })
     try {
       const res = await fetch('/api/admin/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: check.data, version: base, uploads }),
+        body: JSON.stringify({
+          ...(sendSite ? { content: check.data, version: base } : {}),
+          ...(libDirty ? { library: libCheck.data, libraryVersion: libBase } : {}),
+          uploads,
+        }),
       })
       const out = await res.json().catch(() => ({}))
       if (res.ok && out.ok) {
-        setC(check.data)
-        setSavedJson(JSON.stringify(check.data))
-        setBase(out.version)
-        setPending({})
+        if (sendSite) {
+          setC(check.data)
+          setSavedJson(JSON.stringify(check.data))
+          setBase(out.version)
+          setPending({})
+        }
+        if (libDirty) {
+          setLib(libCheck.data)
+          setLibSavedJson(JSON.stringify(libCheck.data))
+          setLibBase(out.libraryVersion)
+        }
         setStatus({ kind: 'saved', commitUrl: out.commitUrl })
       } else if (res.status === 409) setStatus({ kind: 'conflict' })
       else if (res.status === 422) setStatus({ kind: 'invalid', issues: out.issues ?? [] })
@@ -152,6 +197,7 @@ export function AdminEditor({ initial, version, mode }: { initial: SiteContent; 
   const undoAll = () => {
     if (!confirm('Discard all unsaved changes?')) return
     setC(JSON.parse(savedJson))
+    setLib(JSON.parse(libSavedJson))
     setPending({})
     setStatus({ kind: 'idle' })
   }
@@ -232,6 +278,10 @@ export function AdminEditor({ initial, version, mode }: { initial: SiteContent; 
         )}
 
         {tab === 'inbox' && <InboxPanel inbox={inbox} mode={mode} />}
+        {tab === 'apis' && <MyApisPanel apis={lib.apis} onChange={(apis) => setLib((x) => ({ ...x, apis }))} />}
+        {tab === 'skills' && (
+          <MySkillsPanel skills={lib.skills} saved={savedSlugs} onChange={(skills) => setLib((x) => ({ ...x, skills }))} />
+        )}
 
         {tab === 'intro' && (
           <>
@@ -541,7 +591,7 @@ function StatusBanner({
             )}
           </>
         ) : (
-          'Written to content/site.json. The dev server reloads the site.'
+          'Written to the content files. The dev server reloads the site.'
         )}
       </Banner>
     )

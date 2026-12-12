@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import bundledLibrary from '@/content/library.json'
 import bundled from '@/content/site.json'
 import type { SiteContent } from '@/lib/content-schema'
+import type { Library } from '@/lib/library-schema'
 
 /*
  * Where the admin panel reads and saves content. Server-only.
@@ -12,11 +14,15 @@ import type { SiteContent } from '@/lib/content-schema'
  * - "local":  development without a token. Reads and writes the files in this checkout.
  * - "none":   production without a token. The panel can show content but not save.
  *
- * `version` is the git blob sha of content/site.json when it was loaded. A save carries it back and
+ * The same goes for content/library.json (my APIs and skills); one save can commit both.
+ *
+ * `version` is the git blob sha of a content file when it was loaded. A save carries it back and
  * is refused if the file changed in between, so two open editors can't overwrite each other.
  */
 
 export const CONTENT_PATH = 'content/site.json'
+/** My APIs and skills (lib/library-schema.ts), saved alongside the site content. */
+export const LIBRARY_PATH = 'content/library.json'
 export type StoreMode = 'github' | 'local' | 'none'
 
 export class ConflictError extends Error {}
@@ -68,48 +74,62 @@ export async function gh<T>(route: string, init?: { method?: string; body?: unkn
   return (await res.json()) as T
 }
 
-export async function loadContent(): Promise<{ content: SiteContent; version: string | null; mode: StoreMode }> {
+/** Reads one content file from wherever this mode keeps it. */
+async function loadDoc<T>(file: string, fallback: T): Promise<{ data: T; version: string | null }> {
   const mode = storeMode()
   if (mode === 'github') {
-    const file = await gh<{ content: string; sha: string }>(
-      `/contents/${CONTENT_PATH}?ref=${encodeURIComponent(branch())}`,
-    )
-    const text = Buffer.from(file.content, 'base64').toString('utf8')
-    return { content: JSON.parse(text) as SiteContent, version: file.sha, mode }
+    const f = await gh<{ content: string; sha: string }>(`/contents/${file}?ref=${encodeURIComponent(branch())}`)
+    return { data: JSON.parse(Buffer.from(f.content, 'base64').toString('utf8')) as T, version: f.sha }
   }
   if (mode === 'local') {
-    const text = await readFile(path.join(process.cwd(), CONTENT_PATH), 'utf8')
-    return { content: JSON.parse(text) as SiteContent, version: blobSha(text), mode }
+    const text = await readFile(path.join(process.cwd(), file), 'utf8')
+    return { data: JSON.parse(text) as T, version: blobSha(text) }
   }
-  return { content: bundled as SiteContent, version: null, mode }
+  return { data: fallback, version: null }
 }
 
-export async function saveContent(
-  content: SiteContent,
-  baseVersion: string,
-  uploads: Upload[],
-): Promise<{ version: string; commitUrl?: string }> {
-  const text = JSON.stringify(content, null, 2) + '\n'
+export async function loadContent(): Promise<{ content: SiteContent; version: string | null; mode: StoreMode }> {
+  const { data, version } = await loadDoc<SiteContent>(CONTENT_PATH, bundled as SiteContent)
+  return { content: data, version, mode: storeMode() }
+}
+
+export async function loadLibrary(): Promise<{ library: Library; version: string | null }> {
+  const { data, version } = await loadDoc<Library>(LIBRARY_PATH, bundledLibrary as Library)
+  return { library: data, version }
+}
+
+/** A content file to save: its new value and the version it was loaded at. */
+export type DocChange = { path: typeof CONTENT_PATH | typeof LIBRARY_PATH; value: unknown; base: string }
+
+/**
+ * Saves the changed content files and uploads together: in GitHub mode as one commit. Refused with
+ * ConflictError when any of the files changed since it was loaded. Returns each file's new version.
+ */
+export async function saveDocs(changes: DocChange[], uploads: Upload[]): Promise<{ versions: Record<string, string>; commitUrl?: string }> {
+  const files = changes.map((c) => ({ ...c, text: JSON.stringify(c.value, null, 2) + '\n' }))
   const mode = storeMode()
 
   if (mode === 'local') {
-    const file = path.join(process.cwd(), CONTENT_PATH)
-    if (blobSha(await readFile(file, 'utf8')) !== baseVersion) throw new ConflictError()
+    for (const f of files) {
+      if (blobSha(await readFile(path.join(process.cwd(), f.path), 'utf8')) !== f.base) throw new ConflictError()
+    }
     for (const u of uploads) {
       const dest = path.join(process.cwd(), u.path)
       await mkdir(path.dirname(dest), { recursive: true })
       await writeFile(dest, u.data)
     }
-    await writeFile(file, text)
-    return { version: blobSha(text) }
+    for (const f of files) await writeFile(path.join(process.cwd(), f.path), f.text)
+    return { versions: Object.fromEntries(files.map((f) => [f.path, blobSha(f.text)])) }
   }
 
   if (mode !== 'github') throw new Error('Saving is not set up: add GITHUB_TOKEN.')
 
   const ref = await gh<{ object: { sha: string } }>(`/git/ref/heads/${encodeURIComponent(branch())}`)
   const head = ref.object.sha
-  const current = await gh<{ sha: string }>(`/contents/${CONTENT_PATH}?ref=${head}`)
-  if (current.sha !== baseVersion) throw new ConflictError()
+  for (const f of files) {
+    const current = await gh<{ sha: string }>(`/contents/${f.path}?ref=${head}`)
+    if (current.sha !== f.base) throw new ConflictError()
+  }
   const parent = await gh<{ tree: { sha: string } }>(`/git/commits/${head}`)
 
   const entries = []
@@ -120,17 +140,27 @@ export async function saveContent(
     })
     entries.push({ path: u.path, mode: '100644', type: 'blob', sha: blob.sha })
   }
-  const json = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: { content: text, encoding: 'utf-8' } })
-  entries.push({ path: CONTENT_PATH, mode: '100644', type: 'blob', sha: json.sha })
+  const versions: Record<string, string> = {}
+  for (const f of files) {
+    const blob = await gh<{ sha: string }>('/git/blobs', { method: 'POST', body: { content: f.text, encoding: 'utf-8' } })
+    entries.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha })
+    versions[f.path] = blob.sha
+  }
 
   const tree = await gh<{ sha: string }>('/git/trees', {
     method: 'POST',
     body: { base_tree: parent.tree.sha, tree: entries },
   })
-  const files = uploads.length ? ` and ${uploads.length} image${uploads.length > 1 ? 's' : ''}` : ''
+  const what = [
+    files.some((f) => f.path === CONTENT_PATH) && 'site content',
+    files.some((f) => f.path === LIBRARY_PATH) && 'my APIs and skills',
+  ]
+    .filter(Boolean)
+    .join(' and ')
+  const images = uploads.length ? ` and ${uploads.length} image${uploads.length > 1 ? 's' : ''}` : ''
   const commit = await gh<{ sha: string; html_url: string }>('/git/commits', {
     method: 'POST',
-    body: { message: `Update site content${files} from the admin panel`, tree: tree.sha, parents: [head] },
+    body: { message: `Update ${what || 'images'}${images} from the admin panel`, tree: tree.sha, parents: [head] },
   })
   try {
     await gh(`/git/refs/heads/${encodeURIComponent(branch())}`, { method: 'PATCH', body: { sha: commit.sha } })
@@ -139,5 +169,5 @@ export async function saveContent(
     if ((e as { status?: number }).status === 422) throw new ConflictError()
     throw e
   }
-  return { version: json.sha, commitUrl: commit.html_url }
+  return { versions, commitUrl: commit.html_url }
 }

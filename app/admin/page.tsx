@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { AdminEditor } from '@/components/admin/admin-editor'
 import { LoginForm } from '@/components/admin/login-form'
 import { SESSION_COOKIE, adminConfigured, validSession } from '@/lib/admin/auth'
-import { loadContent } from '@/lib/admin/store'
+import { loadContent, loadLibrary } from '@/lib/admin/store'
 import { site } from '@/lib/site'
 
 /*
@@ -41,13 +41,14 @@ export default async function AdminPage() {
   if (!validSession(jar.get(SESSION_COOKIE)?.value)) return <LoginForm handle={site.handle} />
 
   try {
-    const { content, version, mode } = await loadContent()
-    return <AdminEditor initial={content} version={version} mode={mode} />
+    const [{ content, version, mode }, { library, version: libraryVersion }] = await Promise.all([loadContent(), loadLibrary()])
+    return <AdminEditor initial={content} version={version} mode={mode} library={library} libraryVersion={libraryVersion} />
   } catch (e) {
     console.error('[admin] load failed', e)
     return (
       <Notice title="Could not load the content">
-        The panel could not read <code className="font-mono text-foreground">content/site.json</code> from GitHub. Check that{' '}
+        The panel could not read <code className="font-mono text-foreground">content/site.json</code> or{' '}
+        <code className="font-mono text-foreground">content/library.json</code> from GitHub. Check that{' '}
         <code className="font-mono text-foreground">GITHUB_TOKEN</code> can read the repository and that{' '}
         <code className="font-mono text-foreground">GITHUB_REPO</code> and <code className="font-mono text-foreground">GITHUB_BRANCH</code> are right.
       </Notice>

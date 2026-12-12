@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils'
 /* One API, as the build script stores it: name, link, description, auth ('' = none), https (1/0), cors. */
 export type Api = [string, string, string, string, number, string]
 export type ApiCategory = { name: string; slug: string; count: number }
-type Row = { api: Api; cat: string }
+/** `mine`: added from the admin panel; shown first and marked. */
+type Row = { api: Api; cat: string; mine?: boolean }
 
 const PAGE = 48
 const AUTH = [
@@ -25,7 +26,7 @@ function authLabel(a: string) {
   return a
 }
 
-function ApiCard({ row, showCat, lit }: { row: Row; showCat: boolean; lit: boolean }) {
+function ApiCard({ row, showCat, lit, mineLabel }: { row: Row; showCat: boolean; lit: boolean; mineLabel: string }) {
   const [name, url, desc, auth, https, cors] = row.api
   let host = ''
   try {
@@ -66,6 +67,7 @@ function ApiCard({ row, showCat, lit }: { row: Row; showCat: boolean; lit: boole
         </div>
         <p className="mt-2.5 line-clamp-2 text-pretty text-sm leading-relaxed text-muted-foreground">{desc}</p>
         <ul className="mt-auto flex flex-wrap gap-1.5 pt-4 font-mono text-[10.5px]">
+          {row.mine && <li className="rounded-md border border-primary/40 px-1.5 py-0.5 text-primary">{mineLabel}</li>}
           <li
             className={cn(
               'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5',
@@ -94,7 +96,20 @@ function ApiCard({ row, showCat, lit }: { row: Row; showCat: boolean; lit: boole
  * the whole list (about 350 KB) loads as its own chunk once the page is open, so it never weighs
  * on the rest of the site. A category can be linked with a hash, like /apis#weather.
  */
-export function ApiDirectory({ categories, preview, total }: { categories: ApiCategory[]; preview: Row[]; total: number }) {
+export function ApiDirectory({
+  categories,
+  preview,
+  total,
+  mine = [],
+  mineLabel = 'My pick',
+}: {
+  categories: ApiCategory[]
+  preview: Row[]
+  total: number
+  /** APIs added from the admin panel. */
+  mine?: Row[]
+  mineLabel?: string
+}) {
   const [all, setAll] = useState<Row[] | null>(null)
   const [cat, setCat] = useState('all')
   const [auth, setAuth] = useState<Auth>('any')
@@ -111,7 +126,8 @@ export function ApiDirectory({ categories, preview, total }: { categories: ApiCa
     import('@/lib/public-apis.json').then((m) => {
       if (!live) return
       const data = (m.default ?? m) as unknown as { categories: { name: string; apis: Api[] }[] }
-      setAll(data.categories.flatMap((c) => c.apis.map((api) => ({ api, cat: c.name }))))
+      const taken = new Set(mine.map((r) => r.api[1]))
+      setAll([...mine, ...data.categories.flatMap((c) => c.apis.filter((api) => !taken.has(api[1])).map((api) => ({ api, cat: c.name })))])
     })
     const fromHash = () => {
       const h = decodeURIComponent(location.hash.slice(1))
@@ -128,11 +144,11 @@ export function ApiDirectory({ categories, preview, total }: { categories: ApiCa
       live = false
       window.removeEventListener('hashchange', fromHash)
     }
-  }, [categories])
+  }, [categories, mine])
 
   const catName = categories.find((c) => c.slug === cat)?.name
   const rows = useMemo(() => {
-    const src = all ?? preview
+    const src = all ?? [...mine, ...preview]
     return src.filter(({ api, cat: c }) => {
       if (catName && c !== catName) return false
       if (auth === 'none' ? api[3] !== '' : auth !== 'any' && api[3] !== auth) return false
@@ -141,7 +157,7 @@ export function ApiDirectory({ categories, preview, total }: { categories: ApiCa
       if (q && !`${api[0]} ${api[2]} ${c}`.toLowerCase().includes(q)) return false
       return true
     })
-  }, [all, preview, catName, auth, https, cors, q])
+  }, [all, mine, preview, catName, auth, https, cors, q])
 
   const shown = rows.slice(0, limit)
   const filtered = cat !== 'all' || auth !== 'any' || https || cors || q !== ''
@@ -315,7 +331,7 @@ export function ApiDirectory({ categories, preview, total }: { categories: ApiCa
           <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
             <AnimatePresence mode="popLayout" initial={false}>
               {ordered.map((r) => (
-                <ApiCard key={`${r.cat}-${r.api[1]}-${r.api[0]}`} row={r} showCat={!catName} lit={lit === r.api[1]} />
+                <ApiCard key={`${r.cat}-${r.api[1]}-${r.api[0]}`} row={r} showCat={!catName} lit={lit === r.api[1]} mineLabel={mineLabel} />
               ))}
             </AnimatePresence>
           </ul>

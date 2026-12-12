@@ -3,6 +3,7 @@ import { ArrowDown, ArrowLeft } from 'lucide-react'
 import { CopyCommand } from '@/components/portfolio/copy-command'
 import { SiteNav } from '@/components/portfolio/site-nav'
 import { McpConnect } from '@/components/mcp/mcp-connect'
+import { MySkills } from '@/components/skills/my-skills'
 import { SkillsLibrary } from '@/components/skills/skills-library'
 import { GithubMark } from '@/components/ui/github-mark'
 import { SkillsOrbit } from '@/components/visuals/skills-orbit'
@@ -68,6 +69,10 @@ export default function SkillsPage() {
           <div className="min-w-0 lg:col-span-5">
             <SkillsOrbit className="relative mx-auto aspect-square w-[70%] max-w-[30rem] sm:w-[78%] lg:w-full" />
           </div>
+        </div>
+
+        <div className="mt-20 empty:hidden">
+          <MySkills />
         </div>
 
         <div className="mt-20">

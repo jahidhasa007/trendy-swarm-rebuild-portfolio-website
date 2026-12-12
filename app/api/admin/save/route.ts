@@ -1,6 +1,7 @@
 import { sameOrigin, sessionFrom, validSession } from '@/lib/admin/auth'
-import { ConflictError, type Upload, saveContent, storeMode } from '@/lib/admin/store'
+import { CONTENT_PATH, ConflictError, type DocChange, LIBRARY_PATH, type Upload, saveDocs, storeMode } from '@/lib/admin/store'
 import { contentSchema } from '@/lib/content-schema'
+import { librarySchema } from '@/lib/library-schema'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -21,21 +22,31 @@ export async function POST(req: Request) {
   if (!validSession(sessionFrom(req))) return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 })
   if (storeMode() === 'none') return Response.json({ ok: false, error: 'not_configured' }, { status: 503 })
 
-  let body: { content?: unknown; version?: unknown; uploads?: unknown }
+  let body: { content?: unknown; version?: unknown; library?: unknown; libraryVersion?: unknown; uploads?: unknown }
   try {
     body = await req.json()
   } catch {
     return Response.json({ ok: false, error: 'bad_request' }, { status: 400 })
   }
 
-  const parsed = contentSchema.safeParse(body.content)
-  if (!parsed.success) {
-    const issues = parsed.error.issues.slice(0, 20).map((i) => ({ path: i.path.join('.'), message: i.message }))
-    return Response.json({ ok: false, error: 'invalid', issues }, { status: 422 })
+  // Either file, or both: each comes with the version it was loaded at.
+  const SHA = /^[0-9a-f]{40}$/
+  const changes: DocChange[] = []
+  const issues: { path: string; message: string }[] = []
+  if (body.content !== undefined) {
+    const parsed = contentSchema.safeParse(body.content)
+    if (!parsed.success) issues.push(...parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })))
+    else if (typeof body.version !== 'string' || !SHA.test(body.version)) return Response.json({ ok: false, error: 'bad_request' }, { status: 400 })
+    else changes.push({ path: CONTENT_PATH, value: parsed.data, base: body.version })
   }
-  if (typeof body.version !== 'string' || !/^[0-9a-f]{40}$/.test(body.version)) {
-    return Response.json({ ok: false, error: 'bad_request' }, { status: 400 })
+  if (body.library !== undefined) {
+    const parsed = librarySchema.safeParse(body.library)
+    if (!parsed.success) issues.push(...parsed.error.issues.map((i) => ({ path: ['library', ...i.path].join('.'), message: i.message })))
+    else if (typeof body.libraryVersion !== 'string' || !SHA.test(body.libraryVersion)) return Response.json({ ok: false, error: 'bad_request' }, { status: 400 })
+    else changes.push({ path: LIBRARY_PATH, value: parsed.data, base: body.libraryVersion })
   }
+  if (issues.length) return Response.json({ ok: false, error: 'invalid', issues: issues.slice(0, 20) }, { status: 422 })
+  if (!changes.length) return Response.json({ ok: false, error: 'bad_request' }, { status: 400 })
 
   const list = Array.isArray(body.uploads) ? body.uploads : []
   if (list.length > MAX_FILES) return Response.json({ ok: false, error: 'too_many_files' }, { status: 413 })
@@ -54,8 +65,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await saveContent(parsed.data, body.version, uploads)
-    return Response.json({ ok: true, ...result })
+    const { versions, commitUrl } = await saveDocs(changes, uploads)
+    return Response.json({ ok: true, version: versions[CONTENT_PATH], libraryVersion: versions[LIBRARY_PATH], commitUrl })
   } catch (e) {
     if (e instanceof ConflictError) return Response.json({ ok: false, error: 'conflict' }, { status: 409 })
     console.error('[admin] save failed', e)
