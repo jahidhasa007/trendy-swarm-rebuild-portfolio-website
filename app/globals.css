@@ -984,3 +984,51 @@ html {
 @keyframes ai-orb-wave { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
 @keyframes ai-orb-scan { 0%, 100% { translate: -12% 0; } 50% { translate: 12% 0; } }
 @keyframes ai-orb-shake { 20%, 60% { translate: -3px 0; } 40%, 80% { translate: 3px 0; } }
+
+/*
+ * Hero "Start a project" before hydration: CSS chooses between the touch pill and a still copy of
+ * the desktop slime button, using the same media query as the component.
+ */
+@layer components {
+  .cta-touch { display: contents; }
+  .cta-desk { display: none; }
+  @media (min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .cta-touch { display: none; }
+    .cta-desk {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 22px;
+      border-radius: 14px;
+      color: #fff;
+      font-weight: 600;
+    }
+  }
+
+  /* The slime at rest, drawn in CSS: a glossy black pill with a bright rim. It sits under the live
+     canvas and fades out once the canvas runs; without WebGL the button keeps its own glass look. */
+  .venom-shell { isolation: isolate; }
+  .venom-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+      radial-gradient(90% 70% at 30% 0%, rgb(255 255 255 / 0.12), transparent 60%),
+      linear-gradient(180deg, #0d0d11 0%, #030304 55%, #000 100%);
+    box-shadow:
+      inset 1.5px 1.5px 0 rgb(255 255 255 / 0.55),
+      inset 0 0 0 1.5px rgb(255 255 255 / 0.32),
+      inset 0 -3px 8px rgb(0 0 0 / 0.7),
+      0 0 0 1px rgb(0 0 0 / 0.6),
+      0 8px 24px -10px rgb(0 0 0 / 0.8);
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .venom-shell[data-live]::before,
+  .venom-shell[data-fallback]::before { opacity: 0; }
+  .venom-shell .venom-label { text-shadow: 0 1px 10px rgb(0 0 0 / 0.6); }
+  .cta-desk .venom-label { display: inline-flex; align-items: center; gap: 8px; }
+}

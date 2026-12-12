@@ -78,11 +78,17 @@ function HeadlineSparkles() {
  * ripples and jumps to #contact). It runs in local mode, so its canvas scrolls with the button and
  * never trails it, and there is no flood. Touch screens and reduced motion get the nav's
  * orbiting-light pill.
+ *
+ * Until the page knows which one to show (server render, before hydration), CSS picks: desktop gets
+ * a still copy of the slime button (.venom-shell), so a reload never flashes the pill first. The
+ * same still look stays under the live button until its canvas starts, then fades out.
  */
+const DESKTOP_CTA = '(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+
 function StartProject() {
-  const [desktop, setDesktop] = useState(false)
+  const [desktop, setDesktop] = useState<boolean | null>(null)
   useEffect(() => {
-    const mq = matchMedia('(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
+    const mq = matchMedia(DESKTOP_CTA)
     const set = () => setDesktop(mq.matches)
     set()
     mq.addEventListener('change', set)
@@ -94,6 +100,17 @@ function StartProject() {
       <ArrowUpRight className="size-4 text-primary" aria-hidden="true" />
     </>
   )
+  if (desktop === null)
+    return (
+      <>
+        <span className="cta-touch">
+          <ShineButton href="#contact">{label}</ShineButton>
+        </span>
+        <a href="#contact" className="cta-desk venom-shell h-12 w-[13.5rem] text-base">
+          <span className="venom-label">{label}</span>
+        </a>
+      </>
+    )
   if (!desktop) return <ShineButton href="#contact">{label}</ShineButton>
   return (
     <VenomButton
@@ -104,7 +121,7 @@ function StartProject() {
       holdRadius={190}
       maxTendrils={6}
       radius={14}
-      className="h-12 w-[13.5rem] text-base"
+      className="venom-shell h-12 w-[13.5rem] text-base"
       onClick={() => {
         const el = document.getElementById('contact')
         if (el) el.scrollIntoView({ behavior: 'smooth' })
