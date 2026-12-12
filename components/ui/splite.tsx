@@ -17,7 +17,7 @@ interface SplineSceneProps {
   onModeChange?: (mode: SceneMode) => void
 }
 
-const STILL_KEY = 'xay:scene-still'
+const STILL_KEY = 'portfolio:scene-still'
 
 /*
  * Devices that are known up front to struggle with a WebGL scene: few CPU cores, little memory,

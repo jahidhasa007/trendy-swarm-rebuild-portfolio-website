@@ -7,7 +7,7 @@ export const THEMES = [
 
 export type ThemeId = (typeof THEMES)[number]['id']
 
-export const THEME_KEY = 'xay-theme'
+export const THEME_KEY = 'portfolio-theme'
 
 /**
  * Runs before paint so the saved or ?theme= palette applies without a flash. It also marks the
@@ -15,4 +15,4 @@ export const THEME_KEY = 'xay-theme'
  * first visit it holds the page hidden until the agents take over, so the content does not flash
  * and then vanish; after 4s it lets go in case the JS never runs.
  */
-export const themeBootScript = `(function(){try{var ids=${JSON.stringify(THEMES.map((t) => t.id))};var q=new URLSearchParams(location.search).get('theme');var s=localStorage.getItem('${THEME_KEY}');var t=ids.indexOf(q)>-1?q:ids.indexOf(s)>-1?s:ids[0];document.documentElement.dataset.theme=t;}catch(e){}try{if(sessionStorage.getItem('xay:intro-seen')==='1'||(location.hash&&location.hash!=='#top'))document.documentElement.dataset.introSkip='';else{document.documentElement.dataset.introWait='';setTimeout(function(){delete document.documentElement.dataset.introWait},4000)}}catch(e){}})();`
+export const themeBootScript = `(function(){try{var ids=${JSON.stringify(THEMES.map((t) => t.id))};var q=new URLSearchParams(location.search).get('theme');var s=localStorage.getItem('${THEME_KEY}');var t=ids.indexOf(q)>-1?q:ids.indexOf(s)>-1?s:ids[0];document.documentElement.dataset.theme=t;}catch(e){}try{if(sessionStorage.getItem('portfolio:intro-seen')==='1'||(location.hash&&location.hash!=='#top'))document.documentElement.dataset.introSkip='';else{document.documentElement.dataset.introWait='';setTimeout(function(){delete document.documentElement.dataset.introWait},4000)}}catch(e){}})();`

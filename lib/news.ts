@@ -72,7 +72,7 @@ export const SOURCES: NewsSource[] = [
   },
 ]
 
-const UA = 'Mozilla/5.0 (compatible; xay-portfolio-news/1.0)'
+const UA = 'Mozilla/5.0 (compatible; portfolio-news/1.0)'
 const PER_SOURCE = 7
 const MAX_AGE_DAYS = 30
 

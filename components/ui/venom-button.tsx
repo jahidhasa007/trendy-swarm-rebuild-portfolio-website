@@ -7,7 +7,7 @@
  * with prefers-reduced-motion, no hunting on touch screens.
  *
  * Changes from the 21st.dev source, made for this site:
- * - The reflections are lit in the theme colour (`--primary-rgb`, re-read on `xay:theme`), with a
+ * - The reflections are lit in the theme colour (`--primary-rgb`, re-read on `portfolio:theme`), with a
  *   faint rim of it on every edge, so black slime still reads on the dark page.
  * - The label is drawn in the same fixed layer as the canvas and follows the button every frame.
  *   The source needed the button to sit outside every stacking context; this site's sections are
@@ -160,9 +160,9 @@ export function VenomButton({
     engRef.current = eng
     eng.setTint(readTint())
     const onTheme = () => requestAnimationFrame(() => eng.setTint(readTint()))
-    window.addEventListener('xay:theme', onTheme)
+    window.addEventListener('portfolio:theme', onTheme)
     return () => {
-      window.removeEventListener('xay:theme', onTheme)
+      window.removeEventListener('portfolio:theme', onTheme)
       eng.destroy()
       canvas.remove()
       engRef.current = null

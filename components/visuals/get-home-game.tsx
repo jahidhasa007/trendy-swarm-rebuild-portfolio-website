@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 type Phase = 'attract' | 'playing' | 'over'
 type Result = 'home' | 'snatched' | null
 
-const BEST_KEY = 'xay:best-home'
+const BEST_KEY = 'portfolio:best-home'
 
 /* ── The block: a 16 × 10 grid of lanes between buildings, seen from above. ── */
 const COLS = 16
@@ -934,7 +934,7 @@ export function GetHomeGame() {
     window.addEventListener('keydown', onKey)
     window.addEventListener('keyup', onKey)
     window.addEventListener('resize', resize)
-    window.addEventListener('xay:theme', readColor)
+    window.addEventListener('portfolio:theme', readColor)
     return () => {
       cancelAnimationFrame(frame)
       io.disconnect()
@@ -946,7 +946,7 @@ export function GetHomeGame() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keyup', onKey)
       window.removeEventListener('resize', resize)
-      window.removeEventListener('xay:theme', readColor)
+      window.removeEventListener('portfolio:theme', readColor)
     }
   }, [])
 
