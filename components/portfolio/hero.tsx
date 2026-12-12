@@ -100,8 +100,9 @@ function StartProject() {
       <ArrowUpRight className="size-4 text-primary" aria-hidden="true" />
     </>
   )
+  let button
   if (desktop === null)
-    return (
+    button = (
       <>
         <span className="cta-touch">
           <ShineButton href="#contact">{label}</ShineButton>
@@ -111,25 +112,35 @@ function StartProject() {
         </a>
       </>
     )
-  if (!desktop) return <ShineButton href="#contact">{label}</ShineButton>
+  else if (!desktop) button = <ShineButton href="#contact">{label}</ShineButton>
+  else
+    button = (
+      <VenomButton
+        local={250}
+        flood={false}
+        captureRadius={44}
+        senseRadius={220}
+        holdRadius={190}
+        maxTendrils={6}
+        radius={14}
+        className="venom-shell h-12 w-[13.5rem] text-base"
+        onClick={() => {
+          const el = document.getElementById('contact')
+          if (el) el.scrollIntoView({ behavior: 'smooth' })
+          history.replaceState(null, '', '#contact')
+        }}
+      >
+        {label}
+      </VenomButton>
+    )
+  // One wrapper that stays the same element whichever button is inside. The swarm may pick its pieces
+  // before the page knows which button to show; a button swapped in later would skip the build, and
+  // the slime's canvas opts out of the swarm (data-swarm-ignore). As one block, the swarm keeps the
+  // whole thing hidden, slime included, until an agent builds it.
   return (
-    <VenomButton
-      local={250}
-      flood={false}
-      captureRadius={44}
-      senseRadius={220}
-      holdRadius={190}
-      maxTendrils={6}
-      radius={14}
-      className="venom-shell h-12 w-[13.5rem] text-base"
-      onClick={() => {
-        const el = document.getElementById('contact')
-        if (el) el.scrollIntoView({ behavior: 'smooth' })
-        history.replaceState(null, '', '#contact')
-      }}
-    >
-      {label}
-    </VenomButton>
+    <span data-swarm-block className="inline-flex">
+      {button}
+    </span>
   )
 }
 

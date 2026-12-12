@@ -5,4 +5,8 @@ minimumReleaseAgeExclude:
   - next
 
 allowBuilds:
-  '@tsparticles/engine': set this to true or false
+  '@tsparticles/engine': false
+
+# Same setting for older pnpm versions (used by some build servers)
+ignoredBuiltDependencies:
+  - '@tsparticles/engine'
