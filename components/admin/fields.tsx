@@ -78,18 +78,31 @@ export function TextArea({
   value,
   onChange,
   rows = 3,
+  mono = false,
+  placeholder,
 }: {
   label: string
   hint?: string
   value: string
   onChange: (v: string) => void
   rows?: number
+  /** Code-style text, like a SKILL.md. */
+  mono?: boolean
+  placeholder?: string
 }) {
   const id = useId()
   return (
     <div>
-      <Label htmlFor={id} label={label} hint={hint ?? `${value.length} characters`} />
-      <textarea id={id} rows={rows} className={cn(inputCls, 'resize-y leading-relaxed')} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Label htmlFor={id} label={label} hint={hint ?? `${value.length.toLocaleString('en-US')} characters`} />
+      <textarea
+        id={id}
+        rows={rows}
+        spellCheck={!mono}
+        placeholder={placeholder}
+        className={cn(inputCls, 'resize-y leading-relaxed', mono && 'font-mono text-[12.5px]')}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </div>
   )
 }

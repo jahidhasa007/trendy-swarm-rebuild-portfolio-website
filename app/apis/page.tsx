@@ -5,17 +5,26 @@ import { McpConnect } from '@/components/mcp/mcp-connect'
 import { CopyCommand } from '@/components/portfolio/copy-command'
 import { SiteNav } from '@/components/portfolio/site-nav'
 import { GithubMark } from '@/components/ui/github-mark'
+import { MINE_LABEL, MY_APIS } from '@/lib/library'
 import data from '@/lib/public-apis.json'
 import { SKILLS_REPO } from '@/lib/skills-repo'
 import { site } from '@/lib/site'
 
 const list = data as unknown as { built: string; total: number; upstream: string; source: string; categories: { name: string; slug: string; apis: Api[] }[] }
-const categories = list.categories.map((c) => ({ name: c.name, slug: c.slug, count: c.apis.length }))
-const flat = list.categories.flatMap((c) => c.apis)
+// APIs added from the admin panel count in their category; one that is already in the list counts once.
+const mineUrls = new Set(MY_APIS.map((m) => m.api[1]))
+const categories = list.categories.map((c) => ({
+  name: c.name,
+  slug: c.slug,
+  count: c.apis.filter((a) => !mineUrls.has(a[1])).length + MY_APIS.filter((m) => m.slug === c.slug).length,
+}))
+const flat = [...MY_APIS.map((m) => m.api), ...list.categories.flatMap((c) => c.apis.filter((a) => !mineUrls.has(a[1])))]
+const TOTAL = flat.length
+const MINE = MY_APIS.map((m) => ({ api: m.api, cat: m.cat, mine: true }))
 const fmt = (n: number) => n.toLocaleString('en-US')
 
 const STATS = [
-  { value: fmt(list.total), label: 'free APIs' },
+  { value: fmt(TOTAL), label: 'free APIs' },
   { value: String(categories.length), label: 'categories' },
   { value: fmt(flat.filter((a) => a[3] === '').length), label: 'need no key' },
   { value: fmt(flat.filter((a) => a[4]).length), label: 'on HTTPS' },
@@ -28,13 +37,14 @@ const TOP = [...categories].sort((a, b) => b.count - a.count).slice(0, 8)
 const PREVIEW = TOP.slice(0, 6).flatMap((c) =>
   list.categories
     .find((x) => x.slug === c.slug)!
-    .apis.slice(0, 8)
+    .apis.filter((a) => !mineUrls.has(a[1]))
+    .slice(0, 8)
     .map((api) => ({ api, cat: c.name })),
 )
 
 export const metadata: Metadata = {
   title: `Public APIs directory | ${site.handle}`,
-  description: `${fmt(list.total)} free APIs in ${categories.length} categories, from weather and finance to games and machine learning. Search by name, filter by auth, HTTPS and CORS.`,
+  description: `${fmt(TOTAL)} free APIs in ${categories.length} categories, from weather and finance to games and machine learning. Search by name, filter by auth, HTTPS and CORS.`,
 }
 
 export default function ApisPage() {
@@ -53,7 +63,7 @@ export default function ApisPage() {
               Free APIs <span className="text-muted-foreground">for anything you build.</span>
             </h1>
             <p className="mt-6 max-w-[56ch] text-pretty text-lg leading-relaxed text-muted-foreground">
-              The Public APIs list from the {SKILLS_REPO.name} repo, all {fmt(list.total)} of them, searchable in one place. Find
+              The Public APIs list from the {SKILLS_REPO.name} repo, all {fmt(list.total)} of them{MY_APIS.length ? `, plus ${MY_APIS.length} I added myself` : ''}, searchable in one place. Find
               one for weather, payments, maps, games or machine learning, check whether it needs a key, and open its docs.
             </p>
             <div className="mt-8 flex max-w-xl flex-col gap-3 sm:flex-row sm:items-center">
@@ -97,7 +107,7 @@ export default function ApisPage() {
         </div>
 
         <div className="mt-16 sm:mt-20">
-          <ApiDirectory categories={categories} preview={PREVIEW} total={list.total} />
+          <ApiDirectory categories={categories} preview={PREVIEW} total={TOTAL} mine={MINE} mineLabel={MINE_LABEL} />
         </div>
 
         <div className="mt-24">

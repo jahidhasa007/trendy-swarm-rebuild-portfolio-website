@@ -7,6 +7,8 @@ import {
   ITEMS,
   apiCategory,
   apiLine,
+  MINE,
+  MY_COUNTS,
   fetchRepoFile,
   fileUrl,
   findItems,
@@ -14,6 +16,7 @@ import {
   itemLine,
   projectBlock,
   projectOf,
+  readItem,
   searchApis,
   searchItems,
 } from '@/lib/mcp/catalog'
@@ -65,6 +68,11 @@ const handler = createMcpHandler(
             COLLECTION.summary,
             `Repository: ${COLLECTION.url} (index built ${INDEX_INFO.built} at ${INDEX_INFO.commit.slice(0, 7)})`,
             `Indexed: ${ALL_PROJECTS.length} projects, ${counts.skill} skills, ${counts.agent} agents, ${counts.command} commands, ${apiTotal.toLocaleString('en-US')} public APIs in ${API_CATEGORIES.length} categories.`,
+            ...(MY_COUNTS.skills || MY_COUNTS.apis
+              ? [
+                  `Also ${MY_COUNTS.label} additions: ${MY_COUNTS.skills} skill${MY_COUNTS.skills === 1 ? '' : 's'}, agent${MY_COUNTS.skills === 1 ? '' : 's'} or command${MY_COUNTS.skills === 1 ? '' : 's'} (search_skills with project "${MINE}") and ${MY_COUNTS.apis} API${MY_COUNTS.apis === 1 ? '' : 's'}, listed first.`,
+                ]
+              : []),
             '',
             ...REPO_SHELVES.map(
               (s) =>
@@ -130,10 +138,11 @@ const handler = createMcpHandler(
           item = exact.length === 1 ? exact[0] : found[0]
         }
         try {
-          const body = await fetchRepoFile(item.f)
+          const body = await readItem(item)
           const p = projectOf(item.p)
+          const from = item.p === MINE ? MY_COUNTS.label : `${p?.name ?? item.p} (${p ? sourceUrl(p) : COLLECTION.url})`
           return text(
-            `<!-- ${item.kind} "${item.n}" from ${p?.name ?? item.p} (${p ? sourceUrl(p) : COLLECTION.url}); file: ${fileUrl(item.f)}. It keeps its project's license. -->\n\n${body}`,
+            `<!-- ${item.kind} "${item.n}" from ${from}; file: ${fileUrl(item.f)}.${item.p === MINE ? '' : " It keeps its project's license."} -->\n\n${body}`,
           )
         } catch (e) {
           return fail(`Could not fetch ${item.f}: ${(e as Error).message}. The file is at ${fileUrl(item.f)}.`)

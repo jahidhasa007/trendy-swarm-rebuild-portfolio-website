@@ -46,8 +46,13 @@ Open http://localhost:3000. To see the swarm intro again, open the site in a new
 
 ## Admin panel and inbox
 
-`/admin` lets you change the site without touching code. It has two parts:
+`/admin` lets you change the site without touching code. It has three parts:
 - **Editing:** text, projects, links, services and the lab, plus image uploads.
+- **My APIs and My skills:** your own additions to the library.
+  - APIs show first in their category on `/apis`.
+  - Skills, agents and commands get a "Made by me" section on `/skills` and a Markdown file at `/skills/mine/<name>`.
+  - Both show in the MCP server: `search_apis`, `search_skills` (project `mine`) and `get_skill`.
+  - They are kept in `content/library.json`.
 - **Inbox:** the messages people send through the contact form. Reply, mark done or move back.
 
 Copy `.env.example` to `.env.local` and set:
@@ -60,7 +65,7 @@ NEXT_PUBLIC_SITE_URL=   # your live URL, for social previews
 ```
 
 **In local development** you don't need the token:
-- Saves write `content/site.json` directly.
+- Saves write `content/site.json` and `content/library.json` directly.
 - Messages go to `.data/inbox.json`, which git ignores.
 
 **On Vercel** both go through GitHub:
