@@ -29,8 +29,8 @@ Open http://localhost:3000. To see the swarm intro again, open the site in a new
 
 ## Make it yours
 
-1. **`lib/site.ts`.** Almost everything personal lives here: your handle (the wordmark), name, intro, roles, location, time zone, links, stats, bio, services, projects and the lab.
-2. **Images** go in `public/images`. Set their paths in `lib/site.ts`. A slot set to `null` shows a designed stand-in.
+1. **`content/site.json`.** Almost everything personal lives here: your handle (the wordmark), name, intro, roles, location, time zone, links, stats, bio, services, projects and the lab. You can edit it by hand, or in the browser with the [admin panel](#admin-panel-and-inbox).
+2. **Images** go in `public/images`. Set their paths in `content/site.json`. A slot set to `null` shows a designed stand-in.
    - `portrait`: 4:5, about 1200 × 1500
    - project screenshots: 16:10
 3. **Lab media.** Replace the placeholders, keeping the file names or updating the paths in the code:
@@ -44,16 +44,34 @@ Open http://localhost:3000. To see the swarm intro again, open the site in a new
    - `components/news/latest-news.tsx`: map routes and labels
 6. **The 3D robot** in Services loads a public Spline scene (`ROBOT_SCENE` in `components/portfolio/services.tsx`). You can swap in your own.
 
-## Contact form
+## Admin panel and inbox
 
-The form sends email through [Resend](https://resend.com). Copy `.env.example` to `.env.local` and fill it in:
+`/admin` lets you change the site without touching code. It has two parts:
+- **Editing:** text, projects, links, services and the lab, plus image uploads.
+- **Inbox:** the messages people send through the contact form. Reply, mark done or move back.
+
+Copy `.env.example` to `.env.local` and set:
 
 ```bash
-RESEND_API_KEY=
-CONTACT_TO_EMAIL=
-CONTACT_FROM_EMAIL=     # optional, a sender on a domain you verified in Resend
+ADMIN_PASSWORD=         # at least 8 characters; without it /admin is off
+GITHUB_TOKEN=           # fine-grained, this repository only: Contents + Issues, Read and write
+GITHUB_REPO=            # owner/name; on Vercel the linked repository is used
 NEXT_PUBLIC_SITE_URL=   # your live URL, for social previews
 ```
+
+**In local development** you don't need the token:
+- Saves write `content/site.json` directly.
+- Messages go to `.data/inbox.json`, which git ignores.
+
+**On Vercel** both go through GitHub:
+- A save commits to your repository, and Vercel redeploys in a minute or two.
+- Each message becomes an issue labelled `inbox`. **Keep the repository private.** On a public repository visitors' names and emails would be public, so the inbox stays off there and the form asks people to email you instead.
+
+The contact form sends no email by default. To get an email as well, set these, using [Resend](https://resend.com):
+- `CONTACT_EMAIL=on`
+- `RESEND_API_KEY`
+- `CONTACT_TO_EMAIL`
+- `CONTACT_FROM_EMAIL` (optional)
 
 Never commit `.env.local`.
 

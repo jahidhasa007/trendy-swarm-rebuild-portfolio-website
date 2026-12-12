@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 type Status =
   | { kind: 'idle' }
   | { kind: 'sending' }
-  | { kind: 'sent'; ref: string; preview?: boolean }
+  | { kind: 'sent'; ref: string }
   | { kind: 'error'; message: string }
 
 type Errors = Partial<Record<ContactField, string>>
@@ -198,12 +198,6 @@ function SuccessPanel({ status, onReset }: { status: Extract<Status, { kind: 'se
       <p className="mt-6 rounded-lg border border-border bg-white/[0.03] px-3 py-1.5 font-mono text-xs text-muted-foreground">
         ref <span className="text-primary">{status.ref}</span>
       </p>
-      {status.preview && (
-        <p className="mt-4 max-w-[46ch] font-mono text-[11px] text-amber-200/80">
-          Dev preview: delivery is not configured yet, so the message was logged on the server. Add the
-          keys from .env.example to receive real emails.
-        </p>
-      )}
       <button
         type="button"
         onClick={onReset}
@@ -291,12 +285,11 @@ export function ContactForm() {
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean
         ref?: string
-        preview?: boolean
         error?: string
         fields?: Errors
       }
       if (res.ok && data.ok && data.ref) {
-        settle({ kind: 'sent', ref: data.ref, preview: data.preview }, true)
+        settle({ kind: 'sent', ref: data.ref }, true)
         return
       }
       if (data.error === 'invalid' && data.fields) {
