@@ -1,15 +1,17 @@
+import { InboxNotConfigured, addMessage } from '@/lib/admin/inbox'
 import { contactSchema } from '@/lib/contact-schema'
 import { site } from '@/lib/site'
 
 /*
- * Contact endpoint.
- * Delivery uses Resend (https://resend.com). Set these in .env.local / Vercel:
- *   RESEND_API_KEY      your Resend API key
- *   CONTACT_TO_EMAIL    where inquiries should arrive
- *   CONTACT_FROM_EMAIL  optional, a sender on your verified domain
- * Without them, development logs the message and reports success; production returns 503
- * so the form can point visitors to the direct email instead.
+ * Contact endpoint. Messages are kept in the admin panel's inbox (/admin, Inbox tab); see
+ * lib/admin/inbox.ts for where they are stored. Production needs GITHUB_TOKEN for that; without it
+ * the endpoint returns 503 so the form can point visitors to the direct email instead.
+ *
+ * Email notifications are off. To turn them on later, set CONTACT_EMAIL=on together with the
+ * Resend settings in .env.example. A failed email never loses the message: it is already saved.
  */
+
+export const runtime = 'nodejs'
 
 const WINDOW_MS = 10 * 60 * 1000
 const MAX_PER_WINDOW = 5
@@ -56,6 +58,32 @@ export async function POST(req: Request) {
   // Honeypot filled: pretend success, send nothing.
   if (data.website) return Response.json({ ok: true, ref })
 
+  try {
+    await addMessage({
+      ref,
+      name: data.name,
+      email: data.email,
+      topics: [...data.topics],
+      budget: data.budget ?? null,
+      message: data.message,
+    })
+  } catch (e) {
+    if (e instanceof InboxNotConfigured) return Response.json({ ok: false, error: 'not_configured' }, { status: 503 })
+    console.error('[contact] could not save the message', e)
+    return Response.json({ ok: false, error: 'send_failed' }, { status: 502 })
+  }
+
+  if (process.env.CONTACT_EMAIL === 'on') await notify(ref, data).catch((e) => console.error('[contact] email failed', e))
+
+  return Response.json({ ok: true, ref })
+}
+
+type Contact = ReturnType<typeof contactSchema.parse>
+
+async function notify(ref: string, data: Contact) {
+  const key = process.env.RESEND_API_KEY
+  const to = process.env.CONTACT_TO_EMAIL
+  if (!key || !to) return
   const text = [
     `Reference: ${ref}`,
     `Name: ${data.name}`,
@@ -65,18 +93,6 @@ export async function POST(req: Request) {
     '',
     data.message,
   ].join('\n')
-
-  const key = process.env.RESEND_API_KEY
-  const to = process.env.CONTACT_TO_EMAIL
-
-  if (!key || !to) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.info(`[contact] Delivery not configured, message logged only.\n${text}`)
-      return Response.json({ ok: true, ref, preview: true })
-    }
-    return Response.json({ ok: false, error: 'not_configured' }, { status: 503 })
-  }
-
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
@@ -88,11 +104,5 @@ export async function POST(req: Request) {
       text,
     }),
   })
-
-  if (!res.ok) {
-    console.error('[contact] Resend error', res.status, await res.text().catch(() => ''))
-    return Response.json({ ok: false, error: 'send_failed' }, { status: 502 })
-  }
-
-  return Response.json({ ok: true, ref })
+  if (!res.ok) throw new Error(`Resend ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`)
 }

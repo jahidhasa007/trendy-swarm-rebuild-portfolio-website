@@ -131,12 +131,12 @@ function Footer() {
         <p className="font-mono text-xs">
           Designed &amp; built by{' '}
           <a
-            href={site.links.credit}
+            href={site.credit.href}
             target="_blank"
             rel="noopener noreferrer"
             className="text-foreground underline decoration-primary/50 underline-offset-4 transition-colors hover:text-primary"
           >
-            {site.alias}<span className="sr-only"> (opens in a new tab)</span>
+            {site.credit.label}<span className="sr-only"> (opens in a new tab)</span>
           </a>
         </p>
       </div>

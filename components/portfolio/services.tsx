@@ -273,8 +273,9 @@ function Process() {
 
 /* The original card grid: shown on tablets and phones, and with reduced motion. */
 function ServiceCards() {
-  const featured = site.services.find((s) => s.icon === FEATURED)!
-  const rest = site.services.filter((s) => s.icon !== FEATURED)
+  // The AI service leads; if it was removed in the admin panel, the first service does.
+  const featured = site.services.find((s) => s.icon === FEATURED) ?? site.services[0]
+  const rest = site.services.filter((s) => s !== featured)
 
   return (
     <div className="mx-auto max-w-7xl px-5 lg:px-10">
