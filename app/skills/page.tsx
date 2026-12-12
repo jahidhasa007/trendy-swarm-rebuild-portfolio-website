@@ -6,13 +6,13 @@ import { McpConnect } from '@/components/mcp/mcp-connect'
 import { SkillsLibrary } from '@/components/skills/skills-library'
 import { GithubMark } from '@/components/ui/github-mark'
 import { SkillsOrbit } from '@/components/visuals/skills-orbit'
-import { SKILLS_REPO } from '@/lib/skills-repo'
+import { ALL_PROJECTS, SKILLS_REPO } from '@/lib/skills-repo'
 import { site } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: `Claude Skills Universe | ${site.handle}`,
   description:
-    '400+ AI skills, 85+ agents, 23 open-source projects and a directory of free APIs for building with Claude, Codex and Cursor, collected by ${site.handle}. Browse, search and copy them here.',
+    `400+ AI skills, 85+ agents, ${ALL_PROJECTS.length} open-source projects and a directory of free APIs for building with Claude, Codex and Cursor, collected by ${site.handle}. Browse, search and copy them here.`,
 }
 
 const QUICK_START = [

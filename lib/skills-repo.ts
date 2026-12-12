@@ -21,6 +21,8 @@ export type RepoProject = {
   npm?: string
   /** The original project on GitHub (owner/name), or the repo folder for in-house skills. */
   src: string
+  /** The original's home page, when it is not a GitHub repository. */
+  home?: string
   /** One line next to the folder in the tree. */
   note: string
   /** What it is, in a sentence or two. */
@@ -47,15 +49,15 @@ export const SKILLS_REPO = {
   name: 'claude-skills-universe',
   url: 'https://github.com/jahidhasa007/claude-skills-universe',
   tagline: 'An open-source arsenal for building with AI.',
-  summary:
-    `23 open-source projects, 400+ AI skills, 85+ agents and ${apisRounded} free APIs, collected for developers building with Claude, Codex, Cursor and beyond.`,
+  /** Filled in below the shelves, with the project count taken from them. */
+  summary: '',
   license: 'MIT',
   language: 'TypeScript',
   glance: [
     { value: '400+', label: 'skills' },
     { value: '85+', label: 'agents' },
     { value: '99', label: 'commands' },
-    { value: '23', label: 'projects' },
+    { value: '', label: 'projects' },
     { value: apisRounded, label: 'APIs' },
     { value: '50+', label: 'themes' },
   ],
@@ -227,6 +229,7 @@ export const REPO_SHELVES: RepoShelf[] = [
         name: 'Unslop',
         path: 'skills/unslop',
         src: 'skills/unslop',
+        home: 'https://heydamir.design/unslop',
         note: 'anti-generic design',
         blurb: 'An anti-generic design skill for real, polished interfaces: design craft, reference material and scripts against the AI look.',
         stats: ['anti-generic', 'agents', 'references'],
@@ -437,9 +440,16 @@ export const projectId = (p: { name: string }) =>
 
 export const ALL_PROJECTS = REPO_SHELVES.flatMap((shelf) => shelf.projects.map((p) => ({ ...p, shelf: shelf.id })))
 
+// The project count comes from the shelves, so the summary can't drift from the list.
+SKILLS_REPO.summary = `${ALL_PROJECTS.length} open-source projects, 400+ AI skills, 85+ agents and ${apisRounded} free APIs, collected for developers building with Claude, Codex, Cursor and beyond.`
+SKILLS_REPO.glance.find((g) => g.label === 'projects')!.value = String(ALL_PROJECTS.length)
+
 /** Where a project lives: its folder in the repo, or its own repo for npm packages. */
 export const projectUrl = (p: RepoProject) =>
   p.path ? `${SKILLS_REPO.url}/tree/HEAD/${p.path}` : `https://github.com/${p.src}`
 
 /** The command that gets it: the folder after cloning, or the npm install. */
+/** Where the original lives: its own page, its GitHub repository, or its folder in the collection. */
+export const sourceUrl = (p: RepoProject) => p.home ?? (p.src === p.path ? projectUrl(p) : `https://github.com/${p.src}`)
+
 export const projectCommand = (p: RepoProject) => (p.npm ? `npm i ${p.npm}` : `cd ${SKILLS_REPO.name}/${p.path}`)
