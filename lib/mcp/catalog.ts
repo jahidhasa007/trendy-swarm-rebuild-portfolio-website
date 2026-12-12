@@ -1,0 +1,131 @@
+import apiData from '@/lib/public-apis.json'
+import index from '@/lib/skills-index.json'
+import { ALL_PROJECTS, REPO_SHELVES, SKILLS_REPO, projectCommand, projectUrl } from '@/lib/skills-repo'
+
+/*
+ * What the MCP server (/api/mcp) searches: the skills, agents and commands in claude-skills-universe
+ * (lib/skills-index.json), its projects (lib/skills-repo.ts) and the Public APIs list
+ * (lib/public-apis.json). Full files are fetched from GitHub on request, only for paths that are in
+ * the index, so the server never fetches an address a caller made up.
+ */
+
+export type Kind = 'skill' | 'agent' | 'command'
+type Entry = { n: string; p: string; f: string; d: string }
+export type Item = Entry & { kind: Kind }
+type Api = [string, string, string, string, number, string]
+
+const REPO = index.repo
+const RAW = `https://raw.githubusercontent.com/${REPO}/HEAD/`
+const BLOB = `https://github.com/${REPO}/blob/HEAD/`
+
+export const ITEMS: Item[] = [
+  ...index.skills.map((e) => ({ ...e, kind: 'skill' as const })),
+  ...index.agents.map((e) => ({ ...e, kind: 'agent' as const })),
+  ...index.commands.map((e) => ({ ...e, kind: 'command' as const })),
+]
+export const INDEX_INFO = { commit: index.commit, built: index.built }
+
+const API_CATS = (apiData as unknown as { categories: { name: string; slug: string; apis: Api[] }[] }).categories
+export const API_ROWS = API_CATS.flatMap((c) => c.apis.map((a) => ({ cat: c.name, slug: c.slug, a })))
+export const API_CATEGORIES = API_CATS.map((c) => ({ name: c.name, slug: c.slug, count: c.apis.length }))
+
+/** The catalogue project a repo folder belongs to (by its folder, e.g. "ecc" or "skills/unslop"). */
+export function projectOf(folder: string) {
+  return ALL_PROJECTS.find((p) => p.path === folder || p.path?.split('/')[0] === folder)
+}
+export const fileUrl = (path: string) => BLOB + path
+
+const norm = (s: string) => s.toLowerCase().replace(/[_\s]+/g, '-')
+const words = (q: string) => norm(q).split(/[-\s,]+/).filter(Boolean)
+
+/*
+ * Every word of the query must appear in the name, project or description. A word in the name
+ * counts most, an exact name most of all.
+ */
+function rank(q: string, name: string, extra: string, desc: string) {
+  const ws = words(q)
+  if (!ws.length) return 1
+  const n = norm(name)
+  const e = norm(extra)
+  const d = desc.toLowerCase()
+  let score = n === norm(q) ? 200 : 0
+  for (const w of ws) {
+    if (n === w) score += 60
+    else if (n.includes(w)) score += 25
+    else if (e.includes(w)) score += 8
+    else if (d.includes(w)) score += 4
+    else return 0
+  }
+  return score
+}
+
+export function searchItems(query: string, opts: { kind?: Kind; project?: string }) {
+  const proj = opts.project ? norm(opts.project) : ''
+  return ITEMS.filter((i) => (!opts.kind || i.kind === opts.kind) && (!proj || norm(i.p).includes(proj) || norm(projectOf(i.p)?.name ?? '').includes(proj)))
+    .map((i) => ({ i, s: rank(query, i.n, `${i.p} ${projectOf(i.p)?.name ?? ''}`, i.d) }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s || a.i.n.localeCompare(b.i.n))
+    .map((x) => x.i)
+}
+
+export function findItems(name: string, opts: { kind?: Kind; project?: string }) {
+  const n = norm(name)
+  const exact = ITEMS.filter((i) => norm(i.n) === n || norm(i.f.split('/').at(-2) ?? '') === n || norm(i.f.split('/').at(-1)?.replace(/\.md$/, '') ?? '') === n)
+  const pool = exact.length ? exact : searchItems(name, opts).slice(0, 5)
+  return pool.filter((i) => (!opts.kind || i.kind === opts.kind) && (!opts.project || norm(i.p).includes(norm(opts.project)) || norm(projectOf(i.p)?.name ?? '').includes(norm(opts.project))))
+}
+
+/** A file from the repo, cached for a day. Only ever called with paths from the index or catalogue. */
+export async function fetchRepoFile(path: string, max = 60_000) {
+  const res = await fetch(RAW + path.split('/').map(encodeURIComponent).join('/'), { next: { revalidate: 86_400 } })
+  if (!res.ok) throw new Error(`GitHub returned ${res.status} for ${path}`)
+  const text = await res.text()
+  return text.length > max ? `${text.slice(0, max)}\n\n… (cut at ${max.toLocaleString('en-US')} characters; full file: ${fileUrl(path)})` : text
+}
+
+export function searchApis(q: { query?: string; category?: string; auth?: string; httpsOnly?: boolean; corsOnly?: boolean }) {
+  const cat = q.category ? norm(q.category) : ''
+  return API_ROWS.filter(({ cat: c, slug, a }) => {
+    if (cat && slug !== cat && !norm(c).includes(cat)) return false
+    if (q.auth === 'none' && a[3] !== '') return false
+    if (q.auth && q.auth !== 'none' && q.auth !== 'any' && a[3].toLowerCase() !== q.auth.toLowerCase()) return false
+    if (q.httpsOnly && !a[4]) return false
+    if (q.corsOnly && a[5] !== 'Yes') return false
+    return true
+  })
+    .map((r) => ({ r, s: q.query ? rank(q.query, r.a[0], r.cat, r.a[2]) : 1 }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s)
+    .map((x) => x.r)
+}
+
+export const apiLine = ({ cat, a }: (typeof API_ROWS)[number]) =>
+  `- **${a[0]}** (${cat}): ${a[2]}\n  ${a[1]} · auth: ${a[3] || 'none'} · HTTPS: ${a[4] ? 'yes' : 'no'} · CORS: ${a[5].toLowerCase()}`
+
+export const itemLine = (i: Item) => {
+  const p = projectOf(i.p)
+  return `- **${i.n}** [${i.kind}] · ${p?.name ?? i.p}: ${i.d}\n  \`${i.f}\``
+}
+
+export function projectBlock(p: (typeof ALL_PROJECTS)[number]) {
+  const counts = (['skill', 'agent', 'command'] as const)
+    .map((k) => [k, ITEMS.filter((i) => i.kind === k && projectOf(i.p)?.name === p.name).length] as const)
+    .filter(([, n]) => n)
+    .map(([k, n]) => `${n} ${k}${n === 1 ? '' : 's'}`)
+    .join(', ')
+  return [
+    `### ${p.name}`,
+    p.blurb,
+    `- shelf: ${REPO_SHELVES.find((s) => s.id === p.shelf)?.label}`,
+    `- facts: ${p.stats.join(', ')}${p.files ? `, ${p.files.toLocaleString('en-US')} files` : ''}`,
+    counts && `- indexed here: ${counts}`,
+    `- source: https://github.com/${p.src}`,
+    `- in the collection: ${projectUrl(p)}`,
+    `- get it: \`${projectCommand(p)}\``,
+    p.agents?.length ? `- agents: ${p.agents.join(', ')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+export const COLLECTION = SKILLS_REPO

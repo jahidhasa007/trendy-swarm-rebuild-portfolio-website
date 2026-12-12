@@ -1,0 +1,261 @@
+{
+ "built": "2026-12-11",
+ "total": 2639,
+ "categories": [
+  {
+   "name": "Animals",
+   "slug": "animals",
+   "count": 24
+  },
+  {
+   "name": "Anime",
+   "slug": "anime",
+   "count": 23
+  },
+  {
+   "name": "Anti-Malware",
+   "slug": "anti-malware",
+   "count": 18
+  },
+  {
+   "name": "Art & Design",
+   "slug": "art-and-design",
+   "count": 39
+  },
+  {
+   "name": "Authentication & Authorization",
+   "slug": "authentication-and-authorization",
+   "count": 8
+  },
+  {
+   "name": "Blockchain",
+   "slug": "blockchain",
+   "count": 22
+  },
+  {
+   "name": "Books",
+   "slug": "books",
+   "count": 36
+  },
+  {
+   "name": "Business",
+   "slug": "business",
+   "count": 64
+  },
+  {
+   "name": "Calendar",
+   "slug": "calendar",
+   "count": 30
+  },
+  {
+   "name": "Cloud Storage & File Sharing",
+   "slug": "cloud-storage-and-file-sharing",
+   "count": 20
+  },
+  {
+   "name": "Continuous Integration",
+   "slug": "continuous-integration",
+   "count": 6
+  },
+  {
+   "name": "Cryptocurrency",
+   "slug": "cryptocurrency",
+   "count": 120
+  },
+  {
+   "name": "Currency Exchange",
+   "slug": "currency-exchange",
+   "count": 36
+  },
+  {
+   "name": "Data Validation",
+   "slug": "data-validation",
+   "count": 20
+  },
+  {
+   "name": "Development",
+   "slug": "development",
+   "count": 266
+  },
+  {
+   "name": "Dictionaries",
+   "slug": "dictionaries",
+   "count": 17
+  },
+  {
+   "name": "Documents & Productivity",
+   "slug": "documents-and-productivity",
+   "count": 72
+  },
+  {
+   "name": "Email",
+   "slug": "email",
+   "count": 55
+  },
+  {
+   "name": "Entertainment",
+   "slug": "entertainment",
+   "count": 22
+  },
+  {
+   "name": "Environment",
+   "slug": "environment",
+   "count": 36
+  },
+  {
+   "name": "Events",
+   "slug": "events",
+   "count": 9
+  },
+  {
+   "name": "Finance",
+   "slug": "finance",
+   "count": 129
+  },
+  {
+   "name": "Food & Drink",
+   "slug": "food-and-drink",
+   "count": 39
+  },
+  {
+   "name": "Games & Comics",
+   "slug": "games-and-comics",
+   "count": 124
+  },
+  {
+   "name": "Geocoding",
+   "slug": "geocoding",
+   "count": 129
+  },
+  {
+   "name": "Government",
+   "slug": "government",
+   "count": 147
+  },
+  {
+   "name": "Health",
+   "slug": "health",
+   "count": 56
+  },
+  {
+   "name": "Jobs",
+   "slug": "jobs",
+   "count": 49
+  },
+  {
+   "name": "Machine Learning",
+   "slug": "machine-learning",
+   "count": 70
+  },
+  {
+   "name": "Music",
+   "slug": "music",
+   "count": 43
+  },
+  {
+   "name": "News",
+   "slug": "news",
+   "count": 26
+  },
+  {
+   "name": "Open Data",
+   "slug": "open-data",
+   "count": 107
+  },
+  {
+   "name": "Open Source Projects",
+   "slug": "open-source-projects",
+   "count": 11
+  },
+  {
+   "name": "Patent",
+   "slug": "patent",
+   "count": 6
+  },
+  {
+   "name": "Personality",
+   "slug": "personality",
+   "count": 28
+  },
+  {
+   "name": "Phone",
+   "slug": "phone",
+   "count": 12
+  },
+  {
+   "name": "Photography",
+   "slug": "photography",
+   "count": 41
+  },
+  {
+   "name": "Programming",
+   "slug": "programming",
+   "count": 7
+  },
+  {
+   "name": "Science & Math",
+   "slug": "science-and-math",
+   "count": 64
+  },
+  {
+   "name": "Security",
+   "slug": "security",
+   "count": 75
+  },
+  {
+   "name": "Shopping",
+   "slug": "shopping",
+   "count": 41
+  },
+  {
+   "name": "Social",
+   "slug": "social",
+   "count": 70
+  },
+  {
+   "name": "Sports & Fitness",
+   "slug": "sports-and-fitness",
+   "count": 82
+  },
+  {
+   "name": "Test Data",
+   "slug": "test-data",
+   "count": 38
+  },
+  {
+   "name": "Text Analysis",
+   "slug": "text-analysis",
+   "count": 21
+  },
+  {
+   "name": "Tracking",
+   "slug": "tracking",
+   "count": 13
+  },
+  {
+   "name": "Transportation",
+   "slug": "transportation",
+   "count": 107
+  },
+  {
+   "name": "URL Shorteners",
+   "slug": "url-shorteners",
+   "count": 21
+  },
+  {
+   "name": "Vehicle",
+   "slug": "vehicle",
+   "count": 23
+  },
+  {
+   "name": "Video",
+   "slug": "video",
+   "count": 67
+  },
+  {
+   "name": "Weather",
+   "slug": "weather",
+   "count": 50
+  }
+ ]
+}

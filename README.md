@@ -1,0 +1,79 @@
+# Trendy Swarm Rebuild Portfolio Website
+
+A dark, animated portfolio for an independent builder, made with Next.js. On the first visit a small crew of AI-agent cursors builds the page in front of the visitor, then tours it and hands it over.
+
+This repository is a **template**. All personal details are placeholders, so you can copy it and make it yours.
+
+## What is inside
+
+- **Swarm rebuild intro.** Agent cursors build the first screen, copy repeated parts instead of rebuilding them, and wait in a small ring between jobs. A short tour shows the rest of the page, and any scroll, touch or key press hands control back to the visitor. It plays once per tab session, and never with reduced motion.
+- **Four colour themes** (lime, lavender, cherry, cyan) and a theme orb to switch between them.
+- **Hero** with a glass portrait that shatters into a short "about" card.
+- **Work** cards for three projects, a **Lab** section with a dot hologram, field notes and a command terminal, a playable **night-walk game**, **About**, **Services** with a 3D robot, **Open source**, an **AI news** strip and a **contact form**.
+- Extra pages: `/skills` (an AI skills library), `/apis` (a free-APIs directory) and `/news` (an AI newsfeed). There is also an MCP endpoint at `/api/mcp`.
+
+## Stack
+
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Motion, GSAP, three.js and Spline. Uses pnpm.
+
+## Run it locally
+
+You need Node.js 20 or newer and pnpm.
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Open http://localhost:3000. To see the swarm intro again, open the site in a new tab.
+
+## Make it yours
+
+1. **`lib/site.ts`.** Almost everything personal lives here: your handle (the wordmark), name, intro, roles, location, time zone, links, stats, bio, services, projects and the lab.
+2. **Images** go in `public/images`. Set their paths in `lib/site.ts`. A slot set to `null` shows a designed stand-in.
+   - `portrait`: 4:5, about 1200 × 1500
+   - project screenshots: 16:10
+3. **Lab media.** Replace the placeholders, keeping the file names or updating the paths in the code:
+   - `public/images/lab/*.webp`: field-notes plates
+   - `public/videos/nevchun-clip.*`: lab clip
+   - `public/videos/game-idea.*`: game preview
+4. **Hologram.** `public/lab/holo-figure.bin` is a plain mannequin made of dots. The format is described at the top of `components/visuals/dot-agent/engine.ts`.
+5. **Copy you may want to rewrite:**
+   - `components/visuals/game-idea.tsx`: game pitch
+   - `components/fx/glass-portrait.tsx`: the five terms on the shattered card
+   - `components/news/latest-news.tsx`: map routes and labels
+6. **The 3D robot** in Services loads a public Spline scene (`ROBOT_SCENE` in `components/portfolio/services.tsx`). You can swap in your own.
+
+## Contact form
+
+The form sends email through [Resend](https://resend.com). Copy `.env.example` to `.env.local` and fill it in:
+
+```bash
+RESEND_API_KEY=
+CONTACT_TO_EMAIL=
+CONTACT_FROM_EMAIL=     # optional, a sender on a domain you verified in Resend
+NEXT_PUBLIC_SITE_URL=   # your live URL, for social previews
+```
+
+Never commit `.env.local`.
+
+## Deploy
+
+The easiest host is [Vercel](https://vercel.com):
+
+1. Push your copy to GitHub.
+2. Import it in Vercel.
+3. Add the environment variables above.
+
+## Data that comes from elsewhere
+
+- The `/skills` library, the `/apis` directory and the MCP endpoint read data collected in [claude-skills-universe](https://github.com/jahidhasa007/claude-skills-universe). Each listed project keeps its own license. The rebuild scripts are in `scripts/`.
+- `/news` shows headlines from public RSS feeds and links back to the publishers.
+
+## Credits
+
+Some UI pieces are adapted from open component libraries, including [Aceternity UI](https://ui.aceternity.com), [SmoothUI](https://smoothui.dev) and [21st.dev](https://21st.dev). Comments in each file say where it came from.
+
+## License
+
+[MIT](LICENSE). You may copy, change and use this template, including for commercial work, as long as you keep the copyright notice.
