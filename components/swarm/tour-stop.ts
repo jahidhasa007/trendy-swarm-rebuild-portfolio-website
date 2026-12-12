@@ -20,9 +20,9 @@ export function useTourStop(ref: RefObject<HTMLElement | null>, onStop: (done: T
       cleanup?.()
       cleanup = cb.current((e as CustomEvent<{ done: TourDone }>).detail.done)
     }
-    el.addEventListener('xay:tour-stop', handler)
+    el.addEventListener('portfolio:tour-stop', handler)
     return () => {
-      el.removeEventListener('xay:tour-stop', handler)
+      el.removeEventListener('portfolio:tour-stop', handler)
       cleanup?.()
     }
   }, [ref])

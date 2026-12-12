@@ -87,10 +87,10 @@ export function GlassPortrait({ children }: { children: ReactNode }) {
 
     // The theme attribute lands in the same tick as the event; read colours a frame later.
     const onTheme = () => requestAnimationFrame(() => engineRef.current?.setTheme())
-    window.addEventListener('xay:theme', onTheme)
+    window.addEventListener('portfolio:theme', onTheme)
     return () => {
       cancelled = true
-      window.removeEventListener('xay:theme', onTheme)
+      window.removeEventListener('portfolio:theme', onTheme)
       engineRef.current?.destroy()
       engineRef.current = null
       setReady(false)

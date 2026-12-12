@@ -20,7 +20,7 @@ export type GithubProfile = {
   repos: Repo[]
 }
 
-const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'xay-portfolio' }
+const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'trendy-swarm-portfolio' }
 
 /*
  * Public profile and repositories, read from the GitHub API on the server and cached for an hour

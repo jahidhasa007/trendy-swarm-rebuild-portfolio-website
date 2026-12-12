@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { SwarmEngine, type SwarmPhase } from './swarm-engine'
 
-const SEEN_KEY = 'xay:intro-seen'
+const SEEN_KEY = 'portfolio:intro-seen'
 
 export function AgentSwarm() {
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -29,7 +29,7 @@ export function AgentSwarm() {
       onAgents: () => undefined,
       // Finale: the theme orb flies out and turns the site lavender.
       onTourComplete: () =>
-        window.dispatchEvent(new CustomEvent('xay:theme-request', { detail: { id: 'lavender' } })),
+        window.dispatchEvent(new CustomEvent('portfolio:theme-request', { detail: { id: 'lavender' } })),
     })
     // The intro plays once per tab session, and never when the visitor arrives on a section
     // link (it would pull them back to the top).

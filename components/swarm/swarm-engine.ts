@@ -1390,7 +1390,7 @@ export class SwarmEngine {
   }
 
   /*
-   * Eases the tour into the next stop and holds there: the stop gets a `xay:tour-stop` event with
+   * Eases the tour into the next stop and holds there: the stop gets a `portfolio:tour-stop` event with
    * a `done` callback and the tour waits for it (12s at most). Returns the pace factor for this
    * frame, or null when the tour just paused.
    */
@@ -1432,7 +1432,7 @@ export class SwarmEngine {
       if (takeOver && this.touring) this.setTouring(false)
     }
     const safety = window.setTimeout(() => done(), 12000)
-    stop.dispatchEvent(new CustomEvent('xay:tour-stop', { detail: { done } }))
+    stop.dispatchEvent(new CustomEvent('portfolio:tour-stop', { detail: { done } }))
   }
 
   private endPageTour(complete: boolean) {

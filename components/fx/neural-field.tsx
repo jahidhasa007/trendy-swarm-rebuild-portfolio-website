@@ -136,7 +136,7 @@ export function NeuralField({ className }: { className?: string }) {
     else loop()
     window.addEventListener('resize', resize)
     document.addEventListener('visibilitychange', wake)
-    window.addEventListener('xay:theme', onTheme)
+    window.addEventListener('portfolio:theme', onTheme)
     window.addEventListener('pointermove', onMove, { passive: true })
     document.addEventListener('pointerleave', onLeave)
 
@@ -145,7 +145,7 @@ export function NeuralField({ className }: { className?: string }) {
       io.disconnect()
       window.removeEventListener('resize', resize)
       document.removeEventListener('visibilitychange', wake)
-      window.removeEventListener('xay:theme', onTheme)
+      window.removeEventListener('portfolio:theme', onTheme)
       window.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerleave', onLeave)
     }

@@ -84,7 +84,7 @@ export function ThemeOrb() {
     try {
       localStorage.setItem(THEME_KEY, id)
     } catch {}
-    window.dispatchEvent(new Event('xay:theme'))
+    window.dispatchEvent(new Event('portfolio:theme'))
   }
 
   /*
@@ -250,8 +250,8 @@ export function ThemeOrb() {
       const known = THEMES.find((t) => t.id === id)
       if (known) void chooseRef.current(known.id, true)
     }
-    window.addEventListener('xay:theme-request', onRequest)
-    return () => window.removeEventListener('xay:theme-request', onRequest)
+    window.addEventListener('portfolio:theme-request', onRequest)
+    return () => window.removeEventListener('portfolio:theme-request', onRequest)
   }, [])
 
   const onArrow = (e: React.KeyboardEvent, i: number) => {

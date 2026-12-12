@@ -356,14 +356,14 @@ export function AgentCore({ tick, thinking }: { tick: number; thinking: boolean 
       readColor()
       if (reduce) draw()
     }
-    window.addEventListener('xay:theme', onTheme)
+    window.addEventListener('portfolio:theme', onTheme)
     return () => {
       cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange', wake)
       io.disconnect()
       ro.disconnect()
       window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('xay:theme', onTheme)
+      window.removeEventListener('portfolio:theme', onTheme)
     }
   }, [])
 

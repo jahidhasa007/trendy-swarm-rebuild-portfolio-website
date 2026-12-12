@@ -201,7 +201,7 @@ export function createGlassPortrait(o: GlassPortraitInit): GlassPortraitEngine {
           '#include <emissivemap_fragment>\n{ float gd = distance(vGlassW.xy, uPtr.xy) / uGlowR; totalEmissiveRadiance += uGlowCol * (0.2 * uGlow) * exp(-1.6 * gd * gd); }',
         )
     }
-    m.customProgramCacheKey = () => 'xay-glass'
+    m.customProgramCacheKey = () => 'portfolio-glass'
     return m
   }
   const glassBase = {
