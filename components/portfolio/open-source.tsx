@@ -7,7 +7,7 @@ import { GithubMark } from '@/components/ui/github-mark'
 import { getGithub, type Repo } from '@/lib/github'
 import { site } from '@/lib/site'
 import apiMeta from '@/lib/public-apis-meta.json'
-import { API_CATEGORIES, API_TOTAL, REPO_SHELVES, SKILLS_REPO } from '@/lib/skills-repo'
+import { ALL_PROJECTS, API_CATEGORIES, API_TOTAL, REPO_SHELVES, SKILLS_REPO } from '@/lib/skills-repo'
 
 /* The eight biggest API categories, linked straight into the directory. */
 const TOP_APIS = [...apiMeta.categories].sort((a, b) => b.count - a.count).slice(0, 8)
@@ -179,7 +179,7 @@ export async function OpenSource() {
           </div>
 
           <p className="flex items-center justify-between border-t border-white/[0.07] pt-5 text-sm">
-            <span className="text-muted-foreground">23 projects on seven shelves, ready to copy.</span>
+            <span className="text-muted-foreground">{ALL_PROJECTS.length} projects on seven shelves, ready to copy.</span>
             <span className="shrink-0 pl-4 font-medium text-primary">Open the library</span>
           </p>
         </a>

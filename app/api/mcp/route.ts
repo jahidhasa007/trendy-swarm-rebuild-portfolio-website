@@ -5,17 +5,19 @@ import {
   COLLECTION,
   INDEX_INFO,
   ITEMS,
+  apiCategory,
   apiLine,
   fetchRepoFile,
   fileUrl,
   findItems,
+  itemAt,
   itemLine,
   projectBlock,
   projectOf,
   searchApis,
   searchItems,
 } from '@/lib/mcp/catalog'
-import { ALL_PROJECTS, REPO_SHELVES } from '@/lib/skills-repo'
+import { ALL_PROJECTS, REPO_SHELVES, sourceUrl } from '@/lib/skills-repo'
 
 /*
  * The site's MCP server: the whole Claude Skills Universe (skills, agents, commands, projects) and the
@@ -35,6 +37,16 @@ const counts = {
 }
 const apiTotal = API_CATEGORIES.reduce((n, c) => n + c.count, 0)
 
+const offsetSchema = z.number().int().min(0).default(0).describe('Skip this many results, to see the next page.')
+
+/** "<count>, showing a–b" plus the offset for the next page, when there is one. */
+function page<T>(all: T[], offset: number, limit: number, count: string, line: (x: T) => string) {
+  const shown = all.slice(offset, offset + limit)
+  const head = `${count}${all.length > shown.length ? `, showing ${offset + 1}–${offset + shown.length}` : ''}`
+  const next = offset + shown.length < all.length ? `\n\nMore: call again with offset ${offset + shown.length}.` : ''
+  return `${head}:\n\n${shown.map(line).join('\n')}${next}`
+}
+
 const handler = createMcpHandler(
   (server) => {
     server.registerTool(
@@ -52,9 +64,13 @@ const handler = createMcpHandler(
             `# ${COLLECTION.name}`,
             COLLECTION.summary,
             `Repository: ${COLLECTION.url} (index built ${INDEX_INFO.built} at ${INDEX_INFO.commit.slice(0, 7)})`,
-            `Indexed: ${counts.skill} skills, ${counts.agent} agents, ${counts.command} commands, ${apiTotal.toLocaleString('en-US')} public APIs in ${API_CATEGORIES.length} categories.`,
+            `Indexed: ${ALL_PROJECTS.length} projects, ${counts.skill} skills, ${counts.agent} agents, ${counts.command} commands, ${apiTotal.toLocaleString('en-US')} public APIs in ${API_CATEGORIES.length} categories.`,
             '',
-            ...REPO_SHELVES.map((s) => `## ${s.label} (${s.summary})\n${s.projects.map((p) => `- ${p.name}: ${p.note}`).join('\n')}`),
+            ...REPO_SHELVES.map(
+              (s) =>
+                // Every shelf line starts with its project count, so the shelves add up to the total.
+                `## ${s.label} (${/^\d+ projects?\b/.test(s.summary) ? s.summary : `${s.projects.length} project${s.projects.length === 1 ? '' : 's'}, ${s.summary}`})\n${s.projects.map((p) => `- ${p.name}: ${p.note}`).join('\n')}`,
+            ),
             '',
             'Tools: search_skills, get_skill, list_projects, get_project, search_apis, list_api_categories.',
           ].join('\n'),
@@ -72,18 +88,15 @@ const handler = createMcpHandler(
           kind: kindSchema,
           project: z.string().optional().describe('Only this project, e.g. "ecc", "impeccable", "Matt Pocock Skills".'),
           limit: z.number().int().min(1).max(50).default(15),
+          offset: offsetSchema,
         }),
         annotations: READ,
       },
-      async ({ query, kind, project, limit }) => {
+      async ({ query, kind, project, limit, offset }) => {
         const hits = searchItems(query, { kind, project })
         if (!hits.length) return text(`Nothing matches "${query}". Try fewer or broader words, or call overview to see what is here.`)
-        return text(
-          `${hits.length} match${hits.length === 1 ? '' : 'es'} for "${query}"${hits.length > limit ? `, showing ${limit}` : ''}:\n\n${hits
-            .slice(0, limit)
-            .map(itemLine)
-            .join('\n')}`,
-        )
+        if (offset >= hits.length) return text(`${hits.length} results for "${query}"; offset ${offset} is past the end.`)
+        return text(page(hits, offset, limit, `${hits.length} match${hits.length === 1 ? '' : 'es'} for "${query}"`, itemLine))
       },
     )
 
@@ -92,26 +105,35 @@ const handler = createMcpHandler(
       {
         title: 'Get a skill, agent or command',
         description:
-          'The full file of one skill, agent or command (its SKILL.md or agent/command markdown), fetched from the repository. Follow its instructions to use it. Pass the name from search_skills.',
+          'The full file of one skill, agent or command (its SKILL.md or agent/command markdown), fetched from the repository. Follow its instructions to use it. Pass the name from search_skills, or the exact path it showed.',
         inputSchema: z.object({
-          name: z.string().describe('The name, e.g. "rust-reviewer", "tdd", "impeccable".'),
+          name: z.string().optional().describe('The name, e.g. "rust-reviewer", "tdd", "impeccable".'),
           kind: kindSchema,
           project: z.string().optional().describe('The project, when the same name exists in more than one.'),
+          path: z.string().optional().describe('The exact file path search_skills showed, e.g. "security-audit-skill/skills/security-audit/SKILL.md". Picks that one file.'),
         }),
         annotations: { readOnlyHint: true, openWorldHint: true },
       },
-      async ({ name, kind, project }) => {
-        const found = findItems(name, { kind, project })
-        if (!found.length) return fail(`No skill, agent or command is called "${name}". Use search_skills to find the right name.`)
-        if (found.length > 1 && !(found[0].n.toLowerCase() === name.toLowerCase() && found.filter((f) => f.n.toLowerCase() === name.toLowerCase()).length === 1)) {
-          return text(`"${name}" matches more than one. Call again with kind or project:\n\n${found.slice(0, 10).map(itemLine).join('\n')}`)
+      async ({ name, kind, project, path }) => {
+        let item
+        if (path) {
+          item = itemAt(path)
+          if (!item) return fail(`No indexed file at "${path}". Use the path exactly as search_skills shows it.`)
+        } else {
+          if (!name) return fail('Pass a name (or the path search_skills showed).')
+          const found = findItems(name, { kind, project })
+          if (!found.length) return fail(`No skill, agent or command is called "${name}". Use search_skills to find the right name.`)
+          const exact = found.filter((f) => f.n.toLowerCase() === name.toLowerCase())
+          if (found.length > 1 && exact.length !== 1) {
+            return text(`"${name}" matches more than one. Call again with the path of the one you want:\n\n${found.slice(0, 10).map(itemLine).join('\n')}`)
+          }
+          item = exact.length === 1 ? exact[0] : found[0]
         }
-        const item = found.length > 1 ? found.find((f) => f.n.toLowerCase() === name.toLowerCase())! : found[0]
         try {
           const body = await fetchRepoFile(item.f)
           const p = projectOf(item.p)
           return text(
-            `<!-- ${item.kind} "${item.n}" from ${p?.name ?? item.p} (${p ? `https://github.com/${p.src}` : COLLECTION.url}); file: ${fileUrl(item.f)}. It keeps its project's license. -->\n\n${body}`,
+            `<!-- ${item.kind} "${item.n}" from ${p?.name ?? item.p} (${p ? sourceUrl(p) : COLLECTION.url}); file: ${fileUrl(item.f)}. It keeps its project's license. -->\n\n${body}`,
           )
         } catch (e) {
           return fail(`Could not fetch ${item.f}: ${(e as Error).message}. The file is at ${fileUrl(item.f)}.`)
@@ -176,13 +198,18 @@ const handler = createMcpHandler(
           https_only: z.boolean().default(false),
           cors_only: z.boolean().default(false).describe('Only APIs that allow browser (CORS) requests.'),
           limit: z.number().int().min(1).max(50).default(15),
+          offset: offsetSchema,
         }),
         annotations: READ,
       },
-      async ({ query, category, auth, https_only, cors_only, limit }) => {
+      async ({ query, category, auth, https_only, cors_only, limit, offset }) => {
+        if (category && !apiCategory(category)) {
+          return fail(`Unknown category "${category}". Categories: ${API_CATEGORIES.map((c) => c.slug).join(', ')}.`)
+        }
         const hits = searchApis({ query, category, auth, httpsOnly: https_only, corsOnly: cors_only })
-        if (!hits.length) return text('No API matches all of that. Try fewer filters or another word; list_api_categories shows the categories.')
-        return text(`${hits.length} API${hits.length === 1 ? '' : 's'}${hits.length > limit ? `, showing ${limit}` : ''}:\n\n${hits.slice(0, limit).map(apiLine).join('\n')}`)
+        if (!hits.length) return text('No API matches all of that. Try fewer filters or another word.')
+        if (offset >= hits.length) return text(`${hits.length} APIs match; offset ${offset} is past the end.`)
+        return text(page(hits, offset, limit, `${hits.length} API${hits.length === 1 ? '' : 's'}`, apiLine))
       },
     )
 

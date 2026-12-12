@@ -1,6 +1,6 @@
 import apiData from '@/lib/public-apis.json'
 import index from '@/lib/skills-index.json'
-import { ALL_PROJECTS, REPO_SHELVES, SKILLS_REPO, projectCommand, projectUrl } from '@/lib/skills-repo'
+import { ALL_PROJECTS, REPO_SHELVES, SKILLS_REPO, projectCommand, projectUrl, sourceUrl } from '@/lib/skills-repo'
 
 /*
  * What the MCP server (/api/mcp) searches: the skills, agents and commands in claude-skills-universe
@@ -83,10 +83,22 @@ export async function fetchRepoFile(path: string, max = 60_000) {
   return text.length > max ? `${text.slice(0, max)}\n\n… (cut at ${max.toLocaleString('en-US')} characters; full file: ${fileUrl(path)})` : text
 }
 
+/** The exact index entry for a file path, so a caller can pick one of several same-named items. */
+export function itemAt(path: string) {
+  const want = path.trim().replace(/^\/+/, '').toLowerCase()
+  return ITEMS.find((i) => i.f.toLowerCase() === want)
+}
+
+/** The API category a name or slug means, or null when nothing fits. */
+export function apiCategory(q: string) {
+  const c = norm(q)
+  return API_CATEGORIES.find((x) => x.slug === c || norm(x.name) === c) ?? API_CATEGORIES.find((x) => norm(x.name).includes(c) || x.slug.includes(c)) ?? null
+}
+
 export function searchApis(q: { query?: string; category?: string; auth?: string; httpsOnly?: boolean; corsOnly?: boolean }) {
-  const cat = q.category ? norm(q.category) : ''
-  return API_ROWS.filter(({ cat: c, slug, a }) => {
-    if (cat && slug !== cat && !norm(c).includes(cat)) return false
+  const cat = q.category ? (apiCategory(q.category)?.slug ?? '\u0000') : ''
+  return API_ROWS.filter(({ slug, a }) => {
+    if (cat && slug !== cat) return false
     if (q.auth === 'none' && a[3] !== '') return false
     if (q.auth && q.auth !== 'none' && q.auth !== 'any' && a[3].toLowerCase() !== q.auth.toLowerCase()) return false
     if (q.httpsOnly && !a[4]) return false
@@ -119,7 +131,7 @@ export function projectBlock(p: (typeof ALL_PROJECTS)[number]) {
     `- shelf: ${REPO_SHELVES.find((s) => s.id === p.shelf)?.label}`,
     `- facts: ${p.stats.join(', ')}${p.files ? `, ${p.files.toLocaleString('en-US')} files` : ''}`,
     counts && `- indexed here: ${counts}`,
-    `- source: https://github.com/${p.src}`,
+    `- source: ${sourceUrl(p)}`,
     `- in the collection: ${projectUrl(p)}`,
     `- get it: \`${projectCommand(p)}\``,
     p.agents?.length ? `- agents: ${p.agents.join(', ')}` : '',
