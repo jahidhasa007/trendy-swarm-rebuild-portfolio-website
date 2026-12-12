@@ -6,16 +6,16 @@ import { cn } from '@/lib/utils'
 import { lab } from '@/lib/site'
 
 /*
- * The NEVCHUN presence stage: a full-body hologram girl made of tens of thousands of glowing dots
- * in WebGL, standing on a projection pad.
+ * The lab presence stage: a bust of tens of thousands of glowing dots in WebGL, wearing a
+ * wraparound visor, with ear modules on both sides.
  *
- * It opens on a ring of 96 dots whose count is the real download of the dot data. At 100 every dot
- * leaves the ring and arcs into place, feet first. From then on she blinks, floats, and turns her
- * head toward the visitor's cursor, which is also a small light; a scan band rises through her
- * every few seconds.
+ * It opens on a ring of 96 dots whose count is the real download of the model. At 100 every dot
+ * leaves the ring and arcs into place, a band of light sweeps the bust once, and from then on the
+ * visitor's cursor is a small light that the head turns to follow. A scanner glint crosses the
+ * visor every few seconds.
  *
- * The data is fetched only when the stage comes near the viewport, and the loop pauses while the
- * stage is off screen. Phones get fewer dots.
+ * The model is fetched only when the stage comes near the viewport, the dots are built in a
+ * worker, and the loop pauses while the stage is off screen. Phones get fewer dots.
  */
 
 const RING = Array.from({ length: 96 }, (_, i) => {
@@ -29,7 +29,7 @@ export function DotAgent({ className }: { className?: string }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [progress, setProgress] = useState(0)
-  const [dots, setDots] = useState(67000)
+  const [dots, setDots] = useState(66000)
   const rootRef = useRef<HTMLDivElement>(null)
   const readyAt = useRef(0)
   // The page tour waits here until she has assembled.
@@ -60,7 +60,7 @@ export function DotAgent({ className }: { className?: string }) {
       const { DotAgentEngine } = await import('./engine')
       if (cancelled) return
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-      const total = innerWidth < 640 ? 40000 : 67000
+      const total = innerWidth < 640 ? 40000 : 66000
       setDots(total)
       const e = new DotAgentEngine(
         stage,
@@ -103,18 +103,18 @@ export function DotAgent({ className }: { className?: string }) {
         className,
       )}
     >
-      {/* WebGL stage on a transparent canvas; the edges fade out so the pad and the dust never end
-          on a hard line. */}
+      {/* WebGL stage on a transparent canvas; the edges fade out so the cropped shoulders and the
+          dust never end on a hard line. */}
       <div
         ref={stageRef}
         aria-hidden="true"
         className={cn(
-          'absolute inset-0 touch-pan-y [mask-composite:intersect] [mask-image:linear-gradient(to_bottom,black_95%,transparent),linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]',
+          'absolute inset-0 touch-pan-y [mask-composite:intersect] [mask-image:linear-gradient(to_bottom,black_80%,transparent),linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]',
           ready ? 'cursor-none' : 'cursor-crosshair',
         )}
       />
 
-      {/* Loader: a ring that fills with the real download, then dissolves into her. */}
+      {/* Loader: a ring that fills with the real download, then dissolves into the bust. */}
       <div
         role="progressbar"
         aria-label="Loading the hologram"
