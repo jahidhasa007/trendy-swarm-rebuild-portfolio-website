@@ -37,7 +37,7 @@ Open http://localhost:3000. To see the swarm intro again, open the site in a new
    - `public/images/lab/*.webp`: field-notes plates
    - `public/videos/nevchun-clip.*`: lab clip
    - `public/videos/game-idea.*`: game preview
-4. **Hologram.** `public/lab/holo-figure.bin` is a plain mannequin made of dots. The format is described at the top of `components/visuals/dot-agent/engine.ts`.
+4. **Hologram.** `public/lab/holo-girl.bin` is the dot model of the full-body hologram girl in the Lab section (about 67,000 dots). Keep it, or swap in your own model in the same format, which is described at the top of `components/visuals/dot-agent/engine.ts`.
 5. **Copy you may want to rewrite:**
    - `components/visuals/game-idea.tsx`: game pitch
    - `components/fx/glass-portrait.tsx`: the five terms on the shattered card

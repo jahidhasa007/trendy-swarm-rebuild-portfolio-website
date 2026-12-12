@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 /*
- * The lab hologram: a full-body figure drawn from tens of thousands of glowing dots (the template ships a plain mannequin), standing on a projection
+ * The lab hologram: a full-body girl drawn from ~67k glowing dots, standing on a projection
  * pad. The dots were sampled offline from a cut-out illustration (brightness sets how many dots
  * land on a spot and how bright they are). Her depth is inflated from the outline into round
  * cross-sections, a dimmer back half sits behind, and every dot carries a normal, so she turns
@@ -12,7 +12,7 @@ import * as THREE from 'three'
  * on screen and the tab is visible.
  */
 
-export const DATA_URL = '/lab/holo-figure.bin'
+export const DATA_URL = '/lab/holo-girl.bin'
 
 /* Binary layout: 'HOL2', uint32 count, 6 float32 (eyeY, eyeLX, eyeRX, floorY, neckY, padX),
    then per dot int16 x, y, z (×8000), uint8 brightness, uint8 part,
