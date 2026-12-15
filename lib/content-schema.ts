@@ -93,6 +93,14 @@ export const siteSchema = z.object({
     .array(z.object({ value: z.number().int().min(0).max(100000), suffix: optionalText(6), label: text(40) }))
     .length(3, 'Exactly 3 stats'),
   portrait: imageRefSchema,
+  /** The card shown when the glass portrait is broken: a heading and a few short terms. */
+  card: z.object({
+    heading: text(80),
+    terms: z
+      .array(z.object({ term: text(24), body: text(140) }))
+      .min(1)
+      .max(6),
+  }),
   workspace: imageRefSchema,
   bio: z.array(text(800)).min(1).max(6),
   philosophy: z.array(text(30)).min(1).max(6),
@@ -165,6 +173,14 @@ export const moreWorkSchema = z.object({
   title: text(60),
   description: text(400),
   image: imageRefSchema,
+  /** The look-and-feel preview beside the clip in the Side projects section. */
+  preview: z.object({
+    heading: text(60),
+    body: text(300),
+    status: text(30),
+    goal: text(30),
+    setting: text(30),
+  }),
 })
 
 export const contentSchema = z

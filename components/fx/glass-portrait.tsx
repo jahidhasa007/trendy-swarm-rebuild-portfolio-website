@@ -9,16 +9,11 @@ import type { GlassPortraitEngine, Phase } from './glass-portrait-engine'
 /*
  * Wraps the hero portrait frame. When WebGL is available (and motion is allowed) the frame is
  * redrawn as thick smoked-glass shards; the original frame stays underneath, invisible, as the
- * accessible version and the fallback. Clicking the glass shatters it into a five-terms card.
+ * accessible version and the fallback. Clicking the glass shatters it into a short card (site.card).
  */
 
-const TERMS: { term: string; body: string }[] = [
-  { term: 'Builder', body: 'Independent. Design, code and launch, end to end, on my own.' },
-  { term: 'Shipped', body: 'Three products, used by real customers every day.' },
-  { term: 'Stack', body: 'Next.js, React and TypeScript, with AI-assisted work that is reviewed and tested.' },
-  { term: 'Lab', body: 'An autonomous agent in active development.' },
-  { term: 'Base', body: 'Your City, building for clients anywhere.' },
-]
+/* The card's text comes from content/site.json (site.card), editable in /admin. */
+const CARD = site.card
 
 function parsePosition(pos?: string): [number, number] {
   const m = (pos ?? '50% 50%').match(/([\d.]+)%\s+([\d.]+)%/)
@@ -154,7 +149,7 @@ export function GlassPortrait({ children }: { children: ReactNode }) {
           data-swarm-ignore
           onClick={() => engineRef.current?.shatter()}
           disabled={phase !== 'assembled'}
-          aria-label="Break the glass portrait and read five quick facts"
+          aria-label="Break the glass portrait and read a short card about me"
           className="absolute inset-0 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-4 focus-visible:ring-offset-background disabled:cursor-default"
         />
       )}
@@ -172,10 +167,10 @@ export function GlassPortrait({ children }: { children: ReactNode }) {
             <BackSliver ref={backRef} onClick={back} />
             <div>
               <h2 className="font-display text-xl font-semibold tracking-[-0.022em] text-white sm:text-2xl">
-                {site.handle}, in five terms.
+                {CARD.heading}
               </h2>
               <dl className="mt-4 grid gap-3 sm:gap-3.5">
-                {TERMS.map((t) => (
+                {CARD.terms.map((t) => (
                   <div key={t.term} className="text-[13px] leading-[1.65] text-white/60 sm:text-sm">
                     <dt className="inline font-semibold text-white">{t.term}</dt>
                     <span aria-hidden="true" className="text-white/40"> / </span>

@@ -66,6 +66,31 @@
       "hint": "Your portrait, 4:5, 1200 x 1500",
       "position": "50% 30%"
     },
+    "card": {
+      "heading": "YOU, in five terms.",
+      "terms": [
+        {
+          "term": "Builder",
+          "body": "Independent. Design, code and launch, end to end, on my own."
+        },
+        {
+          "term": "Shipped",
+          "body": "Three products, used by real customers every day."
+        },
+        {
+          "term": "Stack",
+          "body": "Next.js, React and TypeScript, with AI-assisted work that is reviewed and tested."
+        },
+        {
+          "term": "Lab",
+          "body": "An autonomous agent in active development."
+        },
+        {
+          "term": "Base",
+          "body": "Your City, building for clients anywhere."
+        }
+      ]
+    },
     "workspace": {
       "src": null,
       "alt": "Your Name workspace",
@@ -275,6 +300,13 @@
         "src": null,
         "alt": "Game screenshot",
         "hint": "Game screenshot, 4:3"
+      },
+      "preview": {
+        "heading": "Make it home through the city",
+        "body": "A survival game set in the back streets of a big city. It is late, it is raining, and muggers and snatchers are out in every lane. Dodge them and get home safe.",
+        "status": "in development",
+        "goal": "get home safe",
+        "setting": "Your city"
       }
     }
   ]

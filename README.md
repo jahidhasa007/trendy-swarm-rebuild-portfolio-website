@@ -4,6 +4,10 @@ A dark, animated portfolio for an independent builder, made with Next.js. On the
 
 This repository is a **template**. All personal details are placeholders, so you can copy it and make it yours.
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fjahidhasa007%2Ftrendy-swarm-rebuild-portfolio-website&project-name=my-portfolio&repository-name=my-portfolio&env=ADMIN_PASSWORD&envDescription=A%20password%20for%20%2Fadmin%2C%20at%20least%208%20characters.%20Add%20GITHUB_TOKEN%20after%20the%20first%20deploy%3A%20see%20START-HERE.md.&envLink=https%3A%2F%2Fgithub.com%2Fjahidhasa007%2Ftrendy-swarm-rebuild-portfolio-website%2Fblob%2Fmain%2Fdocs%2FSTART-HERE.md)
+
+**New here, or not a developer?** Follow the step-by-step guide: [docs/START-HERE.md](docs/START-HERE.md) (English) · [docs/START-HERE.bn.md](docs/START-HERE.bn.md) (বাংলা). It takes about 15 minutes and needs no code.
+
 ## What is inside
 
 - **Swarm rebuild intro.** Agent cursors build the first screen, copy repeated parts instead of rebuilding them, and wait in a small ring between jobs. A short tour shows the rest of the page, and any scroll, touch or key press hands control back to the visitor. It plays once per tab session, and never with reduced motion.
@@ -29,7 +33,7 @@ Open http://localhost:3000. To see the swarm intro again, open the site in a new
 
 ## Make it yours
 
-1. **`content/site.json`.** Almost everything personal lives here: your handle (the wordmark), name, intro, roles, location, time zone, links, stats, bio, services, projects and the lab. You can edit it by hand, or in the browser with the [admin panel](#admin-panel-and-inbox).
+1. **`content/site.json`.** Almost everything personal lives here: your handle (the wordmark), name, intro, roles, location, time zone, links, stats, bio, the portrait card, services, projects, the lab and the game preview. You can edit it by hand, or in the browser with the [admin panel](#admin-panel-and-inbox).
 2. **Images** go in `public/images`. Set their paths in `content/site.json`. A slot set to `null` shows a designed stand-in.
    - `portrait`: 4:5, about 1200 × 1500
    - project screenshots: 16:10
@@ -38,10 +42,7 @@ Open http://localhost:3000. To see the swarm intro again, open the site in a new
    - `public/videos/nevchun-clip.*`: lab clip
    - `public/videos/game-idea.*`: game preview
 4. **Hologram.** The Lab bust is a 3D model (GLB) turned into about 66,000 dots in the browser. It loads from the external URL in `MODEL_URL` (`components/visuals/dot-agent/engine.ts`). That model is not part of this repository and is not covered by its license, so for your own site point `MODEL_URL` at a model you have the rights to. If the URL stops working, the stage shows "Could not load".
-5. **Copy you may want to rewrite:**
-   - `components/visuals/game-idea.tsx`: game pitch
-   - `components/fx/glass-portrait.tsx`: the five terms on the shattered card
-   - `components/news/latest-news.tsx`: map routes and labels
+5. **Map routes and labels** in `components/news/latest-news.tsx`, if you want them to show your own city.
 6. **The 3D robot** in Services loads a public Spline scene (`ROBOT_SCENE` in `components/portfolio/services.tsx`). You can swap in your own.
 
 ## Admin panel and inbox
@@ -61,7 +62,7 @@ Copy `.env.example` to `.env.local` and set:
 ADMIN_PASSWORD=         # at least 8 characters; without it /admin is off
 GITHUB_TOKEN=           # fine-grained, this repository only: Contents + Issues, Read and write
 GITHUB_REPO=            # owner/name; on Vercel the linked repository is used
-NEXT_PUBLIC_SITE_URL=   # your live URL, for social previews
+NEXT_PUBLIC_SITE_URL=   # optional: your own domain; on Vercel the project's domain is used
 ```
 
 **In local development** you don't need the token:
@@ -82,11 +83,12 @@ Never commit `.env.local`.
 
 ## Deploy
 
-The easiest host is [Vercel](https://vercel.com):
+The easiest host is [Vercel](https://vercel.com). Two ways:
 
-1. Push your copy to GitHub.
-2. Import it in Vercel.
-3. Add the environment variables above.
+- **One click:** the **Deploy with Vercel** button at the top copies this repository into a new repository of yours and deploys it. It asks only for `ADMIN_PASSWORD`.
+- **By hand:** click **Use this template** on GitHub to make your own copy (choose **Private**), then import it in Vercel and add the environment variables above.
+
+Either way, add `GITHUB_TOKEN` afterwards so the admin panel can save. [docs/START-HERE.md](docs/START-HERE.md) walks through it.
 
 ## Data that comes from elsewhere
 

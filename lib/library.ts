@@ -22,12 +22,7 @@ export const MY_APIS = lib.apis.map((a) => ({
 
 export const MY_SKILLS = lib.skills
 
-/** The live site's address: NEXT_PUBLIC_SITE_URL, else Vercel's production domain. */
-export const siteUrl = () =>
-  (
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')
-  ).replace(/\/$/, '')
+export { siteUrl } from '@/lib/site-url'
 
 /** Where a skill of mine can be read in full. */
 export const mySkillPath = (slug: string) => `/skills/mine/${slug}`
