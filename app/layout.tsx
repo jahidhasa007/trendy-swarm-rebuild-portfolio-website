@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Chakra_Petch, Geist, JetBrains_Mono } from 'next/font/google'
 import { themeBootScript } from '@/lib/themes'
 import './globals.css'
+import { siteUrl } from '@/lib/site-url'
 import { site } from '@/lib/site'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
@@ -15,8 +16,8 @@ const display = Chakra_Petch({
 const description = `${site.fullName} (${site.handle}), an independent builder from ${site.location} shipping websites, online stores and AI agents.`
 
 export const metadata: Metadata = {
-  // Set NEXT_PUBLIC_SITE_URL to your live domain so social previews use absolute URLs.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  // Social previews need absolute URLs: NEXT_PUBLIC_SITE_URL, else Vercel's production domain.
+  metadataBase: new URL(siteUrl()),
   title: `${site.handle} | ${site.fullName}, Independent Builder`,
   description,
   openGraph: {

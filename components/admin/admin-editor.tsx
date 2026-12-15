@@ -324,8 +324,29 @@ export function AdminEditor({
               ))}
             </Section>
 
-            <Section title="Photos">
+            <Section title="Portrait">
               <ImageField label="Portrait" base="portrait" value={site.portrait} onChange={(v) => setSite({ portrait: v })} {...img} />
+            </Section>
+
+            <Section title="Portrait card" description="Shown when a visitor clicks the glass portrait and it breaks.">
+              <TextField label="Heading" value={site.card.heading} onChange={(v) => setSite({ card: { ...site.card, heading: v } })} />
+              <Repeater
+                items={site.card.terms}
+                onChange={(terms) => setSite({ card: { ...site.card, terms } })}
+                title={(t) => t.term}
+                create={() => ({ term: 'Term', body: 'One short line.' })}
+                max={6}
+                addLabel="Add term"
+                render={(t, update) => (
+                  <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+                    <TextField label="Term" hint="max 24" value={t.term} onChange={(v) => update({ term: v })} />
+                    <TextField label="Line" hint="max 140" value={t.body} onChange={(v) => update({ body: v })} />
+                  </div>
+                )}
+              />
+            </Section>
+
+            <Section title="Workspace photo">
               <ImageField label="Workspace (About section)" base="workspace" value={site.workspace} onChange={(v) => setSite({ workspace: v })} {...img} />
             </Section>
 
@@ -504,6 +525,13 @@ export function AdminEditor({
               <TextField label="Title" value={game.title} onChange={(v) => setGame({ title: v })} />
               <TextArea label="Description" value={game.description} onChange={(v) => setGame({ description: v })} />
               <ImageField label="Image" base="game" value={game.image} onChange={(v) => setGame({ image: v })} {...img} />
+              <TextField label="Preview heading" hint="Beside the game clip" value={game.preview.heading} onChange={(v) => setGame({ preview: { ...game.preview, heading: v } })} />
+              <TextArea label="Preview text" value={game.preview.body} onChange={(v) => setGame({ preview: { ...game.preview, body: v } })} rows={2} />
+              <div className="grid gap-4 sm:grid-cols-3">
+                <TextField label="Status" value={game.preview.status} onChange={(v) => setGame({ preview: { ...game.preview, status: v } })} />
+                <TextField label="Goal" value={game.preview.goal} onChange={(v) => setGame({ preview: { ...game.preview, goal: v } })} />
+                <TextField label="Setting" value={game.preview.setting} onChange={(v) => setGame({ preview: { ...game.preview, setting: v } })} />
+              </div>
             </Section>
           </>
         )}

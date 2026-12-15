@@ -2,7 +2,11 @@
 
 import { CloudRain, Gamepad2, House, MapPin } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { moreWork } from '@/lib/site'
 import { cn } from '@/lib/utils'
+
+/* The copy comes from content/site.json (moreWork[0].preview), editable in /admin. */
+const COPY = moreWork[0].preview
 
 /*
  * Look-and-feel preview for the game in development: getting home safe through a city at night,
@@ -84,17 +88,14 @@ export function GameLookPreview({ className }: { className?: string }) {
           </p>
         </div>
 
-        <h3 className="font-display text-[2rem] font-bold leading-[1.02] tracking-[-0.015em] text-balance sm:text-4xl md:mt-6">Make it home through the city</h3>
-        <p className="mt-3 max-w-[46ch] leading-relaxed text-muted-foreground">
-          A survival game set in the back streets of a big city. It is late, it is raining, and
-          muggers and snatchers are out in every lane. Dodge them and get home safe.
-        </p>
+        <h3 className="font-display text-[2rem] font-bold leading-[1.02] tracking-[-0.015em] text-balance sm:text-4xl md:mt-6">{COPY.heading}</h3>
+        <p className="mt-3 max-w-[46ch] leading-relaxed text-muted-foreground">{COPY.body}</p>
         {/* Phones: the HUD over the clip already shows status, goal and setting. */}
         <dl className="mt-6 hidden flex-wrap gap-2 font-mono md:flex">
           {[
-            ['status', 'in development'],
-            ['goal', 'get home safe'],
-            ['setting', 'Your city'],
+            ['status', COPY.status],
+            ['goal', COPY.goal],
+            ['setting', COPY.setting],
           ].map(([k, v]) => (
             <div key={k} className="rounded-lg border border-white/10 bg-black/35 px-3 py-2">
               <dt className="text-[10px] text-foreground/50">{k}</dt>
@@ -137,7 +138,7 @@ export function GameLookPreview({ className }: { className?: string }) {
           <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2 font-mono text-[10px]">
             <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-foreground/85 backdrop-blur-md">
               <Gamepad2 className="size-3.5 text-primary" />
-              in development
+              {COPY.status}
             </span>
             <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/45 px-2.5 py-1 text-foreground/85 backdrop-blur-md">
               <CloudRain className="size-3.5 text-primary" />
@@ -148,13 +149,13 @@ export function GameLookPreview({ className }: { className?: string }) {
           <div className="absolute inset-x-3 bottom-3">
             <p className="flex items-center gap-1.5 font-mono text-[10px] text-foreground/70">
               <MapPin className="size-3.5 text-primary" />
-              Your city
+              {COPY.setting}
             </p>
             <div className="mt-2 rounded-lg border border-white/10 bg-black/45 px-3 py-2.5 backdrop-blur-md">
               <div className="flex items-center justify-between font-mono text-[10px]">
                 <span className="flex items-center gap-1.5 text-foreground">
                   <House className="size-3.5 text-primary" />
-                  get home safe
+                  {COPY.goal}
                 </span>
                 <span className="tabular-nums text-foreground/60">1.2 km</span>
               </div>
